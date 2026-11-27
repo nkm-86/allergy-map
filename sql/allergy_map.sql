@@ -67,7 +67,7 @@ INSERT INTO restaurants (
     '和食・牛丼',
     '大阪府大阪市北区角田町9-17',
     'img/Yoshinoya.png',
-    'アレルゲン一覧表あり,一部要確認',
+    'アレルゲン一覧表あり',
     '',
     '情報提供元：公式HP(2026年11月時点)',
     'https://www.yoshinoya.com/Menu/allergy/'

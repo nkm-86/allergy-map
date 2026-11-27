@@ -1,0 +1,18 @@
+﻿{
+    "map":  "lucide:map",
+    "wheat":  "lucide:wheat",
+    "map-pin":  "lucide:map-pin",
+    "egg":  "lucide:egg",
+    "locate":  "lucide:locate-fixed",
+    "external-link":  "lucide:external-link",
+    "file-text":  "lucide:file-text",
+    "arrow-left":  "lucide:arrow-left",
+    "walnut":  "lucide:nut",
+    "crab":  "lucide-lab:crab",
+    "shrimp":  "lucide:shrimp",
+    "peanut":  "mdi:peanut-outline",
+    "milk":  "lucide:milk",
+    "buckwheat":  "lucide-lab:bowl-chopsticks",
+    "arrow-right":  "lucide:arrow-right",
+    "search":  "lucide:search"
+}

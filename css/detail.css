@@ -55,3 +55,12 @@
 @media(max-width:900px){.detail-hero-card{grid-template-columns:minmax(0,1fr)}.detail-hero-image{min-height:0;height:300px}.info-map-grid{grid-template-columns:minmax(0,1fr)}.detail-map-frame{height:300px}.related-list{gap:14px}.notice-section{margin-left:24px;margin-right:24px}}
 @media(max-width:600px){.breadcrumb,.detail-container{padding:0 16px;margin-top:20px}.breadcrumb ol{font-size:11px}.detail-hero-image{height:230px}.detail-hero-content{padding:22px 18px}.detail-title{font-size:22px}.detail-panel{padding:22px 18px;margin-bottom:24px}.panel-header h3{font-size:18px}.allergy-matrix{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.allergy-item{padding:16px 7px}.detail-info-table>div{grid-template-columns:80px minmax(0,1fr);gap:10px;font-size:12px}.related-list{grid-template-columns:minmax(0,1fr)}.related-image{aspect-ratio:1.9}.detail-bottom-nav{flex-direction:column;text-align:center}.notice-section{margin:28px 16px;padding:20px}.source-url-btn{font-size:12px}}
 @media(prefers-reduced-motion:reduce){.detail-container *{transition:none!important}}
+.official-source{margin-bottom:14px;border:1px solid #e5e0d5;background:#faf9f6}.official-source strong{display:block;font-size:14px;overflow-wrap:anywhere}.official-source p{margin:8px 0}.official-source .source-url-link{display:block;overflow-wrap:anywhere;word-break:break-word}.official-source:last-child{margin-bottom:0}
+/* Only allergen-level published coverage enables colour; a verified source alone does not. */
+.allergy-icon{display:grid;place-items:center;width:64px;height:64px;border-radius:16px;background:#f0f0f0;color:#626262;font-size:36px;margin-bottom:3px}
+.allergy-icon .ui-icon{width:1em;height:1em;vertical-align:0}
+.allergy-item.is-unconfirmed{background:#fafafa;border-color:#e5e5e5}
+.allergy-item.is-unconfirmed .status-check{background:#e9e9e9;color:#606060}
+.allergy-item.is-supported .allergy-icon{background:#fff}
+.icon-egg{--allergen-color:#bc8426}.icon-milk{--allergen-color:#467caa}.icon-wheat{--allergen-color:#ac8529}.icon-peanut{--allergen-color:#ac713b}.icon-shrimp{--allergen-color:#ce7355}.icon-crab{--allergen-color:#bd594c}.icon-buckwheat{--allergen-color:#7d8c51}.icon-walnut{--allergen-color:#8a6346}
+.allergy-item.is-supported .allergy-icon .ui-icon{background-color:var(--allergen-color,#527c63)}

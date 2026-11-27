@@ -185,107 +185,68 @@
 }
 
 
-/* 店舗カード一覧 */
-
+/* 店舗カード：構造はindex.php、見た目はこのブロックで管理 */
 .restaurant-list {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 25px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 24px;
 }
-
 .restaurant-card {
+    min-width: 0;
+    background: #fff;
+    border: 1px solid #e5e0d5;
+    border-radius: 12px;
+}
+.restaurant-card-link {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    color: inherit;
+    text-decoration: none;
+    border-radius: inherit;
     overflow: hidden;
-    background-color: #FFFFFF;
-    border: 1px solid #EAE5DC;
-    border-radius: 10px;
-    transition: transform 0.3s, box-shadow 0.3s;
 }
-
-.restaurant-card:hover {
-    transform: translateY(-5px);
-    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.08);
-}
-
-
-/* 店舗画像 */
-
+.restaurant-card:has(.restaurant-card-link:hover) { border-color: #8d9c84; }
+.restaurant-card-link:hover h3 { color: #50664f; text-decoration: underline; text-underline-offset: 4px; }
+.restaurant-card-link:focus-visible { outline: 3px solid #657c63; outline-offset: 4px; }
 .restaurant-image {
+    position: relative;
     width: 100%;
-    height: 190px;
-    background-color: #EAE5DC;
+    aspect-ratio: 4 / 3;
+    background: #f5f2eb;
+    border-bottom: 1px solid #eee9df;
 }
-
 .restaurant-image img {
+    position: absolute;
+    inset: 0;
+    display: block;
     width: 100%;
     height: 100%;
-    object-fit: cover;
+    padding: 24px 36px;
+    object-fit: contain;
+    background: #f5f2eb;
 }
-
-
-/* 店舗情報 */
-
-.restaurant-info {
-    padding: 20px;
-}
-
-.restaurant-info h3 {
-    font-size: 18px;
-    margin-bottom: 10px;
-    color: #333333;
-}
-
-.restaurant-genre,
-.restaurant-address {
-    font-size: 13px;
-    color: #777777;
-    margin-bottom: 8px;
-}
-
-
-/* アレルギー情報 */
-
-.allergy-info {
+.restaurant-image img[hidden] { display: none; }
+.restaurant-image-placeholder {
+    position: absolute;
+    inset: 0;
     display: flex;
-    flex-wrap: wrap;
-    gap: 7px;
-    margin: 15px 0;
-}
-
-.allergy-info span {
-    padding: 5px 12px;
-    background-color: #F1EEE5;
-    border-radius: 15px;
-    color: #657C63;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    color: #8a877e;
     font-size: 12px;
 }
-
-
-/* 情報の出典 */
-
-.information-status {
-    font-size: 12px;
-    color: #888888;
-    margin-bottom: 15px;
-}
-
-
-/* 詳細ボタン */
-
-.detail-link {
-    display: block;
-    padding: 11px;
-    background-color: #657C63;
-    color: #FFFFFF;
-    text-align: center;
-    text-decoration: none;
-    border-radius: 6px;
-    font-size: 14px;
-}
-
-.detail-link:hover {
-    background-color: #50664F;
-}
-
+.restaurant-image-placeholder > .ui-icon { width: 24px; height: 24px; }
+.restaurant-info { display: flex; flex-direction: column; flex: 1; padding: 20px; }
+.restaurant-info h3 { margin: 0 0 8px; font-size: 16px; font-weight: 600; line-height: 1.65; color: #303a30; overflow-wrap: anywhere; }
+.restaurant-genre { margin: 0 0 6px; color: #6c7066; font-size: 12px; line-height: 1.7; }
+.restaurant-area { display: flex; align-items: center; gap: 5px; margin: 0 0 20px; color: #77796f; font-size: 12px; line-height: 1.7; }
+.restaurant-status { display: flex; align-items: center; gap: 6px; margin-top: auto; padding-top: 14px; border-top: 1px solid #eee9df; color: #77796f; font-size: 11px; line-height: 1.7; }
+.restaurant-status.is-verified { color: #50664f; }
+.restaurant-status .ui-icon { width: 14px; height: 14px; }
+.restaurant-list > p { grid-column: 1 / -1; }
 
 /* =========================
    注意事項
@@ -362,9 +323,7 @@
         gap: 20px;
     }
 
-    .restaurant-image {
-        height: 200px;
-    }
+
 
     .section-heading h2 {
         font-size: 21px;
@@ -401,3 +360,7 @@
         align-self: flex-end;
     }
 }
+@media screen and (min-width: 769px) and (max-width: 1000px) {
+    .restaurant-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+

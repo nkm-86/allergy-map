@@ -1,11 +1,15 @@
 <?php
 require_once __DIR__ . '/db_connect.php';
+require_once __DIR__ . '/app/icons.php';
 
 $keyword = requestText($_GET,'keyword');
 $selected_allergies = isset($_GET['allergies']) && is_array($_GET['allergies']) ? array_values(array_filter($_GET['allergies'],'is_string')) : [];
 $selected_genre = requestText($_GET,'genre');
 $selected_prefecture = requestText($_GET,'prefecture');
 $restaurants = searchRestaurants($pdo, $_GET);
+// トップの紹介は検索結果から独立させ、DBの掲載店舗を表示します。
+$featuredRestaurants = searchRestaurants($pdo, []);
+$publishedCount = (int)$pdo->query('SELECT COUNT(*) FROM restaurants')->fetchColumn();
 ?>
 <!DOCTYPE html>
 <html lang="ja">
@@ -49,51 +53,23 @@ $restaurants = searchRestaurants($pdo, $_GET);
              サイト紹介
         ========================== -->
         <section class="hero">
-
             <h2>自分に合ったお店を見つけよう。</h2>
-
-            <p>
-                アレルギー情報を確認して、
-                安心してお店を選ぶための飲食店検索サイトです。
-            </p>
-
+            <p>アレルギー情報を確認して、安心してお店を選ぶための飲食店検索サイトです。</p>
         </section>
-
-
-        <!-- =========================
-             注意事項
-        ========================== -->
         <section class="notice-section">
-
             <h2>ご利用上の注意</h2>
-
-            <p>
-                掲載されているアレルギー情報は、
-                すべてのアレルギー反応を防ぐことを保証するものではありません。
-            </p>
-
-            <p>
-                調理器具や設備の共用などにより、
-                アレルゲンが混入する可能性があります。
-            </p>
-
-            <p>
-                ご利用前に必ず店舗へ直接ご確認ください。
-            </p>
-
+            <p>掲載されているアレルギー情報は、すべてのアレルギー反応を防ぐことを保証するものではありません。</p>
+            <p>調理器具や設備の共用などにより、アレルゲンが混入する可能性があります。</p>
+            <p>ご利用前に必ず店舗へ直接ご確認ください。</p>
         </section>
 
-
-        <!-- =========================
-             店舗検索
-        ========================== -->
         <section class="search-section" id="search">
 
             <div class="search-heading">
                 <h2>お店を探す</h2>
                 <p>アレルギー情報をもとに、安心してお店を選ぶことができます。</p>
                 <a href="map.php" class="map-search-link">
-                    <span>📍</span> マップで探す
+                    <?= appIcon('map-pin') ?> マップで探す
                 </a>
             </div>
 
@@ -110,30 +86,13 @@ $restaurants = searchRestaurants($pdo, $_GET);
                         aria-label="店名や地域で検索"
                     >
 
-                    <button type="submit">検索</button>
+                    <button type="submit"><?= appIcon('search') ?> 検索</button>
 
                 </div>
 
 
                 <!-- アレルギー検索 -->
-                <div class="allergy-filter">
 
-                    <h3>公式資料で確認済みの品目</h3>
-
-                    <div class="allergy-list">
-                        <?php foreach ($ALLERGY_OPTIONS as $code => $label): ?>
-                            <label>
-                                <input
-                                    type="checkbox"
-                                    name="allergies[]"
-                                    value="<?= htmlspecialchars($code, ENT_QUOTES, 'UTF-8') ?>"
-                                    <?= in_array($code, $selected_allergies, true) ? 'checked' : '' ?>
-                                > <?= htmlspecialchars($label, ENT_QUOTES, 'UTF-8') ?>
-                            </label>
-                        <?php endforeach; ?>
-                    </div>
-
-                </div>
 
 
                 <!-- ジャンル検索 -->
@@ -154,7 +113,7 @@ $restaurants = searchRestaurants($pdo, $_GET);
 
                 <h2>店舗一覧（梅田周辺：<?= count($restaurants) ?>件）</h2>
 
-                <a href="map.php">マップで見る →</a>
+                <a href="map.php">マップで見る <?= appIcon('arrow-right') ?></a>
 
             </div>
 
@@ -167,26 +126,34 @@ $restaurants = searchRestaurants($pdo, $_GET);
                     <?php foreach ($restaurants as $restaurant): ?>
                         <?php
                         $tags = officialTags($pdo, (int)$restaurant['id']);
+                        $status = $tags[0];
+                        $statusClass = $status === '公式情報確認済み' ? 'is-verified' : 'is-unconfirmed';
+                        $area = trim((string)($restaurant['city'] ?? ''));
+                        if ($area === '') $area = $PREFECTURES[$restaurant['prefecture_code'] ?? ''] ?? 'エリア未登録';
+                        $imagePath = str_replace('\\', '/', trim((string)($restaurant['image_path'] ?? '')));
+                        $hasImage = $imagePath !== '' && is_file(__DIR__ . '/' . $imagePath);
                         ?>
                         <article class="restaurant-card">
-                            <div class="restaurant-image">
+                            <a class="restaurant-card-link" href="detail.php?id=<?= (int)$restaurant['id'] ?>" aria-labelledby="restaurant-name-<?= (int)$restaurant['id'] ?>">
+                            <div class="restaurant-image" aria-hidden="true">
+                                <span class="restaurant-image-placeholder"><?= appIcon('file-text') ?><span>画像なし</span></span>
+                                <?php if ($hasImage): ?>
                                 <img
-                                    src="<?= htmlspecialchars($restaurant['image_path'], ENT_QUOTES, 'UTF-8') ?>"
-                                    alt="<?= htmlspecialchars($restaurant['name'], ENT_QUOTES, 'UTF-8') ?>のイメージ画像"
+                                    src="<?= htmlspecialchars($imagePath, ENT_QUOTES, 'UTF-8') ?>"
+                                    alt=""
+                                    loading="lazy"
+                                    decoding="async"
+                                    width="400" height="300"
                                 >
+                                <?php endif; ?>
                             </div>
                             <div class="restaurant-info">
-                                <h3><?= htmlspecialchars($restaurant['name'], ENT_QUOTES, 'UTF-8') ?></h3>
+                                <h3 id="restaurant-name-<?= (int)$restaurant['id'] ?>"><?= htmlspecialchars($restaurant['name'], ENT_QUOTES, 'UTF-8') ?></h3>
                                 <p class="restaurant-genre"><?= htmlspecialchars($restaurant['genre'], ENT_QUOTES, 'UTF-8') ?></p>
-                                <p class="restaurant-address"><?= htmlspecialchars($restaurant['address'], ENT_QUOTES, 'UTF-8') ?></p>
-                                <div class="allergy-info">
-                                    <?php foreach ($tags as $tag): ?>
-                                        <span><?= htmlspecialchars($tag, ENT_QUOTES, 'UTF-8') ?></span>
-                                    <?php endforeach; ?>
-                                </div>
-                                <p class="information-status">公式情報の確認状態は店舗詳細をご覧ください</p>
-                                <a href="detail.php?id=<?= (int)$restaurant['id'] ?>" class="detail-link">詳細を見る</a>
+                                <p class="restaurant-area"><?= appIcon('map-pin') ?> <?= htmlspecialchars($area, ENT_QUOTES, 'UTF-8') ?></p>
+                                <p class="restaurant-status <?= $statusClass ?>"><?= appIcon('file-text') ?><span><?= htmlspecialchars($status, ENT_QUOTES, 'UTF-8') ?></span></p>
                             </div>
+                            </a>
                         </article>
                     <?php endforeach; ?>
                 <?php endif; ?>
@@ -210,6 +177,7 @@ $restaurants = searchRestaurants($pdo, $_GET);
 
     <!-- JavaScript -->
     <script src="js/common.js"></script>
+    <script src="js/restaurant-cards.js"></script>
 
 </body>
 </html>

@@ -1,17 +1,8 @@
 <?php
 require_once __DIR__ . '/db_connect.php';
+require_once __DIR__ . '/app/icons.php';
 
-// アレルギー品目ごとのアイコン定義
-$ALLERGY_ICONS = [
-    'egg'       => '🥚',
-    'milk'      => '🥛',
-    'wheat'     => '🌾',
-    'peanut'    => '🥜',
-    'shrimp'    => '🦐',
-    'crab'      => '🦀',
-    'buckwheat' => '🍜',
-    'walnut'    => '🌰',
-];
+// Allergen icons are provided by app/icons.php and local Iconify assets.
 
 // URLパラメータから店舗IDを取得（未指定の場合はID=1をデフォルト表示）
 $id = isset($_GET['id']) ? (int)$_GET['id'] : 1;
@@ -80,7 +71,7 @@ if ($restaurant) {
                 <div class="detail-not-found">
                     <h2>指定された店舗情報が見つかりませんでした。</h2>
                     <p>URLが正しいかご確認いただくか、店舗一覧からお探しください。</p>
-                    <a href="index.php#notice" class="btn-primary">← 店舗一覧へ戻る</a>
+                    <a href="index.php#notice" class="btn-primary"><?= appIcon('arrow-left') ?> 店舗一覧へ戻る</a>
                 </div>
             </section>
         <?php else: ?>
@@ -133,7 +124,7 @@ if ($restaurant) {
                         <h2 class="detail-title"><?= htmlspecialchars($restaurant['name'], ENT_QUOTES, 'UTF-8') ?></h2>
 
                         <p class="detail-address">
-                            <span>📍</span> <?= htmlspecialchars($restaurant['address'], ENT_QUOTES, 'UTF-8') ?>
+                            <?= appIcon('map-pin') ?> <?= htmlspecialchars($restaurant['address'], ENT_QUOTES, 'UTF-8') ?>
                         </p>
 
                         <div class="detail-tag-section">
@@ -146,7 +137,7 @@ if ($restaurant) {
                         </div>
 
                         <div class="detail-source-box">
-                            <p class="detail-source">既存URLは内容未確認として移行しています。下記の情報源をご確認ください。</p>
+                            <p class="detail-source">公式情報のリンク・確認状態は下記をご覧ください。確認済みでも、全メニューや個別店舗でのアレルゲン不使用を保証するものではありません。</p>
 
                         </div>
 
@@ -169,10 +160,9 @@ if ($restaurant) {
                         <?php foreach ($ALLERGY_OPTIONS as $code => $label): ?>
                             <?php
                             $is_supported = in_array($code, $supported_codes, true);
-                            $icon = isset($ALLERGY_ICONS[$code]) ? $ALLERGY_ICONS[$code] : '🍽️';
                             ?>
                             <div class="allergy-item <?= $is_supported ? 'is-supported' : 'is-unconfirmed' ?>">
-                                <span class="allergy-icon"><?= $icon ?></span>
+                                <span class="allergy-icon"><?= appIcon($code) ?></span>
                                 <span class="allergy-name"><?= htmlspecialchars($label, ENT_QUOTES, 'UTF-8') ?></span>
                                 <?php if ($is_supported): ?>
                                     <span class="allergy-status status-ok">公式資料に記載確認済み</span>
@@ -222,7 +212,7 @@ if ($restaurant) {
                                             target="_blank"
                                             rel="noopener noreferrer"
                                             class="external-map-link"
-                                        >Googleマップで開く ↗</a>
+                                        >Googleマップで開く <?= appIcon('external-link') ?></a>
                                     </div>
                                 </dd>
                             </div>
@@ -259,7 +249,7 @@ if ($restaurant) {
 
                         <div class="related-header">
                             <h3>他の店舗も見る</h3>
-                            <a href="index.php#notice">すべての店舗を見る →</a>
+                            <a href="index.php#notice">すべての店舗を見る <?= appIcon('arrow-right') ?></a>
                         </div>
 
                         <div class="related-list">
@@ -292,17 +282,17 @@ if ($restaurant) {
                 <?php endif; ?>
 
 
-                <section class="detail-panel"><div class="panel-header"><h3>公式情報源と確認状態</h3></div>
-<?php if (!$sources): ?><p>情報源は未登録です。</p><?php endif; ?>
+                <section class="detail-panel"><div class="panel-header"><h3>公式アレルギー情報</h3></div>
+<?php if (!$sources): ?><p>公式アレルギー情報を確認中</p><?php endif; ?>
 <?php foreach ($sources as $source): ?>
-<div class="allergy-note-box"><strong><?= htmlspecialchars($source['title'], ENT_QUOTES, 'UTF-8') ?></strong>
-<p>確認状態：<?= ['verified'=>'確認済み','pending'=>'未確認','invalid'=>'無効'][$source['verification_status']] ?? '未確認' ?> ／ 最終確認：<?= htmlspecialchars($source['checked_at'] ?? '未確認', ENT_QUOTES, 'UTF-8') ?></p>
+<div class="allergy-note-box official-source"><strong><?= htmlspecialchars($source['title'], ENT_QUOTES, 'UTF-8') ?></strong><p>情報形式：<?= ['web'=>'Web','pdf'=>'PDF','other'=>'その他'][$source['source_type']] ?? 'その他' ?></p>
+<p>確認状態：<?= ['verified'=>'公式情報を確認済み','pending'=>'情報の確認待ち','invalid'=>'リンクまたは情報に問題あり'][$source['verification_status']] ?? '未確認' ?> ／ 最終確認：<?= htmlspecialchars($source['checked_at'] ?? '未確認', ENT_QUOTES, 'UTF-8') ?></p>
 <?php if (filter_var($source['source_url'], FILTER_VALIDATE_URL) && in_array(strtolower(parse_url($source['source_url'], PHP_URL_SCHEME)), ['http','https'], true)): ?><a class="source-url-link" href="<?= htmlspecialchars($source['source_url'], ENT_QUOTES, 'UTF-8') ?>" target="_blank" rel="noopener noreferrer"><?= htmlspecialchars($source['source_url'], ENT_QUOTES, 'UTF-8') ?></a><?php endif; ?>
 </div><?php endforeach; ?></section>
 <!-- 戻るボタン -->
                 <div class="detail-bottom-nav">
-                    <a href="index.php#notice" class="btn-secondary">← 店舗一覧に戻る</a>
-                    <a href="map.php" class="btn-outline">📍 マップから探す</a>
+                    <a href="index.php#notice" class="btn-secondary"><?= appIcon('arrow-left') ?> 店舗一覧に戻る</a>
+                    <a href="map.php" class="btn-outline"><?= appIcon('map') ?> マップから探す</a>
                 </div>
 
             </div>

@@ -19,6 +19,11 @@ check(!searchRestaurants($pdo,['allergies'=>['egg']]),'pending source excluded e
 $pdo->exec("UPDATE allergy_sources SET verification_status='verified'");
 check(count(searchRestaurants($pdo,['allergies'=>['egg']]))===1,'verified and published included');
 check(count(searchRestaurants($pdo,['official'=>'1']))===1,'official source filter');
+$pdo->exec("UPDATE allergy_sources SET verification_status='invalid'");
+check(!searchRestaurants($pdo,['official'=>'1']),'invalid-only restaurant excluded');
+$pdo->exec("UPDATE allergy_sources SET verification_status='pending'");
+check(!searchRestaurants($pdo,['official'=>'1']),'pending-only restaurant excluded');
+$pdo->exec("UPDATE allergy_sources SET verification_status='verified'");
 $pdo->exec("INSERT INTO allergy_sources VALUES(2,1,'https://example.com/b','verified','2026-11-20')");
 $pdo->exec("INSERT INTO source_allergens VALUES(2,'egg','published','2026-11-20'),(2,'milk','not_applicable','2026-11-20')");
 check(count(searchRestaurants($pdo,['allergies'=>['egg']]))===1,'multiple sources never duplicate restaurants');

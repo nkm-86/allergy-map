@@ -30,3 +30,26 @@
 @media(max-width:640px){.map-page .header{height:65px}.map-page .header-inner{padding:0 16px}.map-page .logo{font-size:19px}.map-page .navigation{gap:14px}.map-page .navigation a{font-size:11px}.map-page .navigation a[href^="map."]{padding:7px 15px}.map-hero{padding:24px 16px 18px}.map-hero h2{font-size:22px}.map-hero p{font-size:11px}.map-search-section{padding:0 16px 20px}.map-search-box input{font-size:16px}.map-filter-list label{padding:7px 10px}.map-content{display:flex;flex-direction:column;padding:20px 16px 0;margin-bottom:24px;gap:24px}.map-area{position:relative;top:auto;order:-1}.map-restaurant-list{width:100%}#restaurant-map{height:320px}.map-selected{min-height:0}.map-card-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.map-restaurant-info{padding:10px 3px 5px}.map-restaurant-info h4{font-size:12px}.card-actions{flex-wrap:wrap}.card-actions button{padding:7px 9px}.map-page .notice-section{margin:24px 16px;padding:18px}.map-restaurant-image{aspect-ratio:1.4}}
 @media(max-width:380px){.map-card-grid{grid-template-columns:minmax(0,1fr)}.map-restaurant-image{aspect-ratio:1.8}}
 @media(prefers-reduced-motion:reduce){.map-page *{scroll-behavior:auto!important;transition:none!important}}
+
+/* Position display: match list numbers, preserve the actual coordinate at the tip. */
+.map-viewport{position:relative}
+.map-summary{margin:0 8px 12px;color:#52634a;font-size:12px;font-weight:600}
+.map-legend{display:flex;align-items:center;gap:8px;padding:12px 8px 2px;color:#66725f;font-size:11px;line-height:1.7}
+.map-legend-number{display:grid;place-items:center;flex-shrink:0;width:22px;height:22px;border-radius:50%;background:#34442d;color:#fff;font-size:11px;font-weight:600}
+.map-empty-overlay{position:absolute;z-index:450;bottom:30px;left:16px;right:54px;margin:0;padding:16px;background:#fffffff2;border:1px solid #dce2d3;border-radius:10px;color:#52634a;font-size:12px;line-height:1.9;pointer-events:none}
+.map-empty-overlay[hidden]{display:none}
+.map-panel-heading button:disabled{color:#969b91;cursor:default;background:#f7f8f5}
+.map-coordinates{margin-top:8px;color:#68745e;font-size:10px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.restaurant-marker > span{position:relative;display:grid;place-items:center;width:42px;height:42px;border:3px solid #fff;border-radius:50%;background:#34442d;color:#fff;box-shadow:0 2px 6px #23302030;font:700 14px sans-serif}
+.restaurant-marker::after{content:"";position:absolute;bottom:0;left:13px;border-top:11px solid #34442d;border-left:8px solid transparent;border-right:8px solid transparent}
+.restaurant-marker.is-active > span{background:#7b542b;transform:none;outline:3px solid #c6a77a;outline-offset:2px}
+.restaurant-marker.is-active::after{border-top-color:#7b542b}
+.marker-count{position:absolute;top:-5px;right:-18px;z-index:1;padding:2px 5px;border:1px solid #dedaca;border-radius:10px;background:#fffaf0;color:#4f5a43;font:600 10px sans-serif;white-space:nowrap}
+.map-location-list{display:flex;flex-direction:column;gap:8px;min-width:180px;max-width:240px;font-family:inherit}
+.map-location-list strong{color:#35482e;font-size:12px}
+.map-location-list button{border:1px solid #dce2d3;border-radius:6px;background:#f6f7f1;padding:10px;text-align:left;color:#35482e;font-size:12px;line-height:1.7}
+.map-location-list button:hover{background:#e9eee0}
+.map-location-list button:focus-visible,.restaurant-marker:focus-visible{outline:3px solid #b28b55;outline-offset:4px}
+.map-restaurant-info .card-actions button[aria-pressed="true"]{background:#7b542b}
+.map-restaurant-card.position-missing .card-actions button{background:#f1f0e9;color:#6e7265;border:1px solid #dfdfd5}
+@media(max-width:640px){.map-empty-overlay{padding:12px;font-size:11px;left:10px}.map-legend{font-size:10px}.map-summary{font-size:11px}}
