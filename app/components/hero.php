@@ -15,9 +15,9 @@
                         placeholder="店名・住所で検索" aria-label="店名・住所で検索">
                     <button type="submit"><?= appIcon('search') ?> 検索</button>
                 </div>
-                <a class="hero-map" href="map.php<?= htmlspecialchars($mapQueryString, ENT_QUOTES, 'UTF-8') ?>">
+                <?php if (!$searchErrors): ?><a class="hero-map" href="map.php<?= htmlspecialchars($mapQueryString, ENT_QUOTES, 'UTF-8') ?>">
                     <?= appIcon('map-pin') ?> マップで探す <?= appIcon('arrow-right') ?>
-                </a>
+                </a><?php endif; ?>
             </form>
         </div>
 
