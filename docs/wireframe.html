@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Allergy Map — 梅田の外食案内</title>
+<style>
+:root{--paper:#f8f6f0;--ink:#252820;--muted:#585c50;--rule:#cbc9bb;--green:#344829;--soft:#ebece0;--accent:#9c462f}
+*{box-sizing:border-box}body{margin:0;background:#e7e6df;color:var(--ink);font:15px/1.7 "Yu Gothic",Meiryo,sans-serif}h1,h2,h3,p{margin:0}a{color:inherit}button,input{font:inherit}button{cursor:pointer}button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.controls{max-width:1180px;margin:auto;padding:12px 24px;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px}.controls button{padding:5px 12px;border:1px solid #aaa99b;background:transparent;color:inherit}.controls button[aria-pressed=true]{background:var(--ink);color:white}
+.sheet{max-width:1180px;margin:0 auto 28px;background:var(--paper);container-type:inline-size}.sheet.phone{max-width:390px}.wrap{padding-inline:6%}.mast{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:69px;border-bottom:1px solid var(--rule)}.brand{font:600 25px Georgia,serif;text-decoration:none}.mast nav{display:flex;gap:22px}.mast nav a{text-decoration:none;font-size:13px}.mast [aria-current=page]{text-decoration:underline;text-underline-offset:6px}
+.intro{display:grid;grid-template-columns:1.13fr .87fr;gap:8%;align-items:center;padding:49px 0 39px}.place{color:var(--accent);font-size:12px;font-weight:700;letter-spacing:.1em;margin-bottom:10px}.intro h1,.detail h1,.map-head h1{font:700 clamp(33px,6.2cqw,73px)/1.18 "Yu Mincho","Hiragino Mincho ProN",serif;letter-spacing:-.06em}.intro p{margin-top:16px;color:var(--muted)}.search{align-self:end;padding-bottom:2px}.search label{display:block;font-size:13px;font-weight:700;margin-bottom:5px}.search-row{display:flex}.search-row input{width:100%;min-width:0;border:1px solid #8b8f7f;background:#fffdf8;padding:11px 12px;color:var(--ink)}.btn{border:1px solid var(--green);background:var(--green);color:white;padding:10px 16px;text-decoration:none;white-space:nowrap;display:inline-block}.search .check{margin-top:10px;font-weight:400}.check input{accent-color:var(--green)}
+.list-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:11px 0;border-block:1px solid var(--ink)}.list-head h2{font-size:18px}.list-head a{font-size:13px;font-weight:700}.results{list-style:none;margin:0;padding:0}.entry{display:grid;grid-template-columns:110px 1fr auto;gap:20px;align-items:center;padding:16px 0;border-bottom:1px solid var(--rule)}.entry img{width:100%;height:65px;object-fit:cover}.entry a{text-decoration:none}.entry h3{font-size:18px}.entry a:hover h3{text-decoration:underline}.entry p,.quiet{font-size:12px;color:var(--muted)}.entry .status{font-size:12px;color:var(--green);font-weight:700}.entry .status.pending{color:var(--muted);font-weight:400}.foot{padding:19px 0 25px;color:var(--muted);font-size:12px}
+.detail,.map-head{padding:25px 0 16px}.detail h1,.map-head h1{font-size:clamp(27px,4.8cqw,53px);margin:10px 0}.back{font-size:13px}.detail-grid{display:grid;grid-template-columns:1.35fr .65fr;gap:28px}.source{border-block:1px solid var(--ink);padding:14px 0}.source h2,.info h2{font-size:18px}.source p{margin:6px 0 12px}.source .quiet{margin-bottom:0}.detail-photo{width:100%;height:180px;object-fit:cover}.info{padding:16px 0;border-bottom:1px solid var(--rule)}.items{list-style:none;padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:9px 0 0}.items li{padding:6px 0;border-top:1px solid var(--rule);font-size:13px}
+.map-grid{display:grid;grid-template-columns:1fr 1.65fr;gap:22px}.map-grid .entry{grid-template-columns:1fr;gap:4px}.map-grid .entry img{display:none}.map-grid .entry h3{font-size:15px}.map{min-height:330px;background:#eae9dc;position:relative;isolation:isolate;overflow:hidden;border:1px solid var(--rule)}.road{position:absolute;z-index:-1;background:#faf8f1;border:1px solid #c8c7b8}.road.first{width:125%;height:28px;top:55%;left:-12%;transform:rotate(-14deg)}.road.second{height:130%;width:28px;top:-15%;left:56%;transform:rotate(22deg)}.road.third{width:110%;height:15px;top:30%;left:-5%;transform:rotate(7deg)}.station,.pin,.map-note{position:absolute}.station{font-size:12px;color:#474b40}.pin{background:var(--green);color:white;text-decoration:none;border-radius:3px;padding:3px 7px;font-size:12px}.map-note{bottom:6px;left:8px;background:var(--paper);padding:1px 5px;font-size:10px}
+[hidden]{display:none!important}
+@container (max-width:620px){.wrap{padding-inline:5%}.mast{min-height:54px}.mast nav{gap:12px}.mast nav a{font-size:12px}.brand{font-size:22px}.intro{display:block;padding:25px 0 20px}.intro h1{font-size:38px}.intro p{font-size:13px;margin:9px 0 13px}.place{margin-bottom:6px}.entry{grid-template-columns:59px 1fr;gap:8px 12px;padding:11px 0}.entry img{grid-row:span 2;height:62px}.entry h3{font-size:15px}.entry .status{grid-column:2}.entry p{font-size:11px}.detail-grid,.map-grid{grid-template-columns:1fr;gap:14px}.map{order:-1;min-height:210px}.detail-photo{height:120px}.foot{padding-top:13px}}
+</style>
+</head>
+<body>
+<div class="controls"><span>Allergy Map ワイヤーフレーム</span><div><button type="button" data-width="desktop" aria-pressed="true">PC</button> <button type="button" data-width="phone" aria-pressed="false">スマホ</button></div></div>
+<main class="sheet">
+<div class="wrap">
+<header class="mast"><a class="brand" href="#stores">Allergy Map</a><nav aria-label="画面を切り替える"><a href="#stores" data-nav="stores">店舗一覧</a><a href="#map" data-nav="map">地図</a></nav></header>
+<section data-page="stores">
+  <div class="intro">
+    <div><div class="place">大阪・梅田</div><h1>食べに行く前に、<br>お店の情報を。</h1><p>飲食店が公開しているアレルギー情報を探せます。</p></div>
+    <form class="search" id="search"><label for="keyword">店名・住所</label><div class="search-row"><input id="keyword" type="search" placeholder="例：茶屋町"><button class="btn">検索</button></div><label class="check"><input id="verified" type="checkbox"> 公式資料のリンクを確認済みの店舗のみ</label></form>
+  </div>
+  <div class="list-head"><h2 id="result-count">掲載店舗</h2><a href="#map">地図で見る →</a></div>
+  <ul class="results" id="stores-list"></ul>
+</section>
+<section data-page="map" hidden>
+  <div class="map-head"><a class="back" href="#stores">← 店舗一覧</a><h1>梅田のお店を地図で見る</h1></div>
+  <div class="map-grid">
+    <ul class="results" id="map-list"></ul>
+    <div class="map" aria-label="梅田周辺の位置関係イメージ">
+      <span class="road first"></span><span class="road second"></span><span class="road third"></span>
+      <span class="station" style="top:66%;left:16%">JR大阪駅</span><span class="station" style="top:32%;left:52%">阪急 大阪梅田駅</span>
+      <div id="map-pins"></div><span class="map-note">地図は配置イメージです</span>
+    </div>
+  </div>
+</section>
+<section data-page="detail" hidden>
+  <div class="detail"><a class="back" id="detail-back" href="#stores">← 店舗一覧</a><h1 id="store-name"></h1><p id="store-area"></p></div>
+  <div class="detail-grid">
+    <div class="source"><h2>公式アレルギー情報</h2><p id="source-status"></p><a class="btn" id="source-link" target="_blank" rel="noopener">公式資料を開く ↗</a><p class="quiet">対象のメニューや店舗は公式資料でご確認ください。</p></div>
+    <img class="detail-photo" id="store-photo" alt="">
+  </div>
+  <div class="info"><h2>特定原材料8品目</h2><p class="quiet">このワイヤーでは品目別の掲載状況を未確認として表示しています。</p><ul class="items"><li>えび</li><li>かに</li><li>くるみ</li><li>小麦</li><li>そば</li><li>卵</li><li>乳</li><li>落花生</li></ul></div>
+  <div class="info"><h2>住所</h2><p id="store-address"></p></div>
+</section>
+<footer class="foot">公式資料の確認状態を掲載しています。来店前に最新の資料と店舗の案内をご確認ください。</footer>
+</div>
+</main>
+<script>
+const stores = [
+  {id:'sushiro',name:'スシロー 梅田茶屋町店',area:'茶屋町',address:'大阪市北区茶屋町2-16 イースクエア茶屋町6階',image:'SUSHIRO.jpeg',source:'https://www.akindo-sushiro.co.jp/menu/allergy.html',x:65,y:15},
+  {id:'yoshinoya',name:'吉野家 新梅田食堂街店',area:'角田町',address:'大阪市北区角田町9-17',image:'Yoshinoya.png',source:'https://www.yoshinoya.com/pdf/allergy/',x:49,y:65},
+  {id:'soup',name:'スープストック東京 ルクア大阪店',area:'ルクア大阪',address:'大阪市北区梅田3-1-3 ルクア大阪内B1F',image:'Supustock.jpg',x:13,y:48}
+];
+const keyword = document.querySelector('#keyword');
+const verified = document.querySelector('#verified');
+let matches = stores;
+let previous = 'stores';
+function renderResults() {
+  const query = keyword.value.trim();
+  matches = stores.filter(store => (store.name+store.address).includes(query) && (!verified.checked || store.source));
+  document.querySelector('#result-count').textContent = '掲載店舗 '+matches.length+'件';
+  const entries = matches.map(store => `<li class="entry"><img src="img/${store.image}" alt=""><a href="#${store.id}"><h3>${store.name} →</h3><p>${store.address}</p></a><span class="status ${store.source ? '' : 'pending'}">${store.source ? '公式資料リンク確認済み' : '公式資料リンク未確認'}</span></li>`).join('');
+  for (const list of document.querySelectorAll('.results')) list.innerHTML = entries || '<li class="entry">該当する店舗はありません。検索条件を変えてお試しください。</li>';
+  document.querySelector('#map-pins').innerHTML = matches.map(store => `<a class="pin" href="#${store.id}" style="left:${store.x}%;top:${store.y}%" aria-label="${store.name}">${store.area}</a>`).join('');
+}
+function showPage() {
+  const hash = location.hash.slice(1);
+  const store = stores.find(item => item.id === hash);
+  const page = store ? 'detail' : hash === 'map' ? 'map' : 'stores';
+  for (const panel of document.querySelectorAll('[data-page]')) panel.hidden = panel.dataset.page !== page;
+  for (const link of document.querySelectorAll('[data-nav]')) {
+    if (link.dataset.nav === page) link.setAttribute('aria-current','page');
+    else link.removeAttribute('aria-current');
+  }
+  if (store) {
+    document.querySelector('#store-name').textContent = store.name;
+    document.querySelector('#store-area').textContent = '大阪・梅田 ／ '+store.area;
+    document.querySelector('#store-address').textContent = store.address;
+    document.querySelector('#store-photo').src = 'img/'+store.image;
+    document.querySelector('#source-status').textContent = store.source ? '公式資料リンク確認済み' : '公式資料リンク未確認';
+    const sourceLink = document.querySelector('#source-link');
+    sourceLink.hidden = !store.source;
+    if (store.source) sourceLink.href = store.source;
+    const back = document.querySelector('#detail-back');
+    back.href = '#'+previous;
+    back.textContent = previous === 'map' ? '← 地図に戻る' : '← 店舗一覧に戻る';
+  } else {
+    previous = page;
+  }
+  window.scrollTo(0,0);
+}
+document.querySelector('#search').addEventListener('submit',event => {event.preventDefault();renderResults();});
+verified.addEventListener('change',renderResults);
+for (const button of document.querySelectorAll('[data-width]')) button.addEventListener('click',() => {
+  document.querySelector('.sheet').classList.toggle('phone',button.dataset.width === 'phone');
+  for (const option of document.querySelectorAll('[data-width]')) option.setAttribute('aria-pressed',String(option === button));
+});
+window.addEventListener('hashchange',showPage);
+renderResults();
+showPage();
+</script>
+</body>
+</html>
+

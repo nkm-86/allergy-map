@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>アレルギーアイコン比較 | Allergy Map</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #f7f7f7; color: #111; font: 15px/1.6 system-ui, "Yu Gothic", Meiryo, sans-serif; }
+  main { max-width: 1100px; margin: auto; padding: 40px clamp(16px, 5vw, 56px) 64px; }
+  h1 { margin: 0; font-size: clamp(23px, 4vw, 36px); }
+  p { margin: 8px 0 20px; }
+  .modes { display: flex; flex-wrap: wrap; gap: 8px 16px; border: 0; padding: 0; margin: 0 0 20px; }
+  .modes legend { font-weight: 600; margin-bottom: 6px; }
+  .modes label { display: inline-flex; align-items: center; gap: 6px; min-height: 35px; padding: 2px 9px; background: #fff; border: 1px solid #ddd; border-radius: 5px; }
+  .modes input { accent-color: #111; }
+  .samples { --surface: #fff; --ink: #111; --rule: #ddd; --icon-filter: none; color: var(--ink); background: var(--surface); border: 1px solid var(--rule); border-radius: 8px; }
+  main:has(#dark:checked) .samples, main:has(#lime:checked) .samples { --surface: #111; --ink: #f2f2f2; --rule: #414141; --icon-filter: invert(1); }
+  main:has(#lime:checked) .samples { --icon-filter: url(#lime-ink); }
+  .samples img { display: block; filter: var(--icon-filter); margin-inline: auto; }
+  .table-wrap { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; min-width: 510px; font-variant-numeric: tabular-nums; }
+  caption { text-align: left; font-size: 18px; font-weight: 600; padding: 14px 18px; }
+  th, td { padding: 6px 10px; text-align: center; border-top: 1px solid var(--rule); }
+  th:first-child { text-align: left; padding-left: 18px; white-space: nowrap; }
+  thead th { font-size: 13px; }
+  .orbit-section { border-top: 1px solid var(--rule); padding: 20px 8px; }
+  h2 { margin: 0 10px 12px; font-size: 18px; }
+  .orbit { position: relative; max-width: 460px; margin: 12px auto 0; aspect-ratio: 1; list-style: none; padding: 0; }
+  .orbit::before { position: absolute; inset: 12%; border: 1px solid var(--rule); border-radius: 50%; content: ""; }
+  .orbit li { position: absolute; left: var(--x); top: var(--y); transform: translate(-50%, -50%); text-align: center; padding: 3px 5px; background: var(--surface); font-size: 13px; max-width: 78px; line-break: strict; }
+  .orbit img { width: clamp(29px, 10vw, 52px); height: auto; }
+  .filters { position: absolute; width: 0; height: 0; }
+</style>
+</head>
+<body>
+<svg class="filters" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <filter id="lime-ink" color-interpolation-filters="sRGB">
+    <feFlood flood-color="#c4f45b" result="lime"/>
+    <feComposite in="lime" in2="SourceAlpha" operator="in"/>
+  </filter>
+</svg>
+<main>
+  <h1>アレルギーアイコン比較</h1>
+  <p>9品目のSVGを実寸表示で比較できます。</p>
+  <fieldset class="modes">
+    <legend>表示テーマ</legend>
+    <label><input type="radio" id="light" name="theme" checked>ライト</label>
+    <label><input type="radio" id="dark" name="theme">ダーク</label>
+    <label><input type="radio" id="lime" name="theme">ライム</label>
+  </fieldset>
+  <div class="samples">
+    <div class="table-wrap" tabindex="0" role="region" aria-label="サイズ別比較">
+      <table>
+        <caption>サイズ別比較</caption>
+        <thead><tr><th scope="col">品目</th><th scope="col">24px</th><th scope="col">32px</th><th scope="col">48px</th><th scope="col">64px</th><th scope="col">96px</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">卵</th><td><img src="../img/allergens/egg.svg" alt="" width="24" height="24"></td><td><img src="../img/allergens/egg.svg" alt="" width="32" height="32"></td><td><img src="../img/allergens/egg.svg" alt="" width="48" height="48"></td><td><img src="../img/allergens/egg.svg" alt="" width="64" height="64"></td><td><img src="../img/allergens/egg.svg" alt="" width="96" height="96"></td></tr>
+          <tr><th scope="row">乳</th><td><img src="../img/allergens/milk.svg" alt="" width="24" height="24"></td><td><img src="../img/allergens/milk.svg" alt="" width="32" height="32"></td><td><img src="../img/allergens/milk.svg" alt="" width="48" height="48"></td><td><img src="../img/allergens/milk.svg" alt="" width="64" height="64"></td><td><img src="../img/allergens/milk.svg" alt="" width="96" height="96"></td></tr>
+          <tr><th scope="row">小麦</th><td><img src="../img/allergens/wheat.svg" alt="" width="24" height="24"></td><td><img src="../img/allergens/wheat.svg" alt="" width="32" height="32"></td><td><img src="../img/allergens/wheat.svg" alt="" width="48" height="48"></td><td><img src="../img/allergens/wheat.svg" alt="" width="64" height="64"></td><td><img src="../img/allergens/wheat.svg" alt="" width="96" height="96"></td></tr>
+          <tr><th scope="row">落花生</th><td><img src="../img/allergens/peanut.svg" alt="" width="24" height="24"></td><td><img src="../img/allergens/peanut.svg" alt="" width="32" height="32"></td><td><img src="../img/allergens/peanut.svg" alt="" width="48" height="48"></td><td><img src="../img/allergens/peanut.svg" alt="" width="64" height="64"></td><td><img src="../img/allergens/peanut.svg" alt="" width="96" height="96"></td></tr>
+          <tr><th scope="row">えび</th><td><img src="../img/allergens/shrimp.svg" alt="" width="24" height="24"></td><td><img src="../img/allergens/shrimp.svg" alt="" width="32" height="32"></td><td><img src="../img/allergens/shrimp.svg" alt="" width="48" height="48"></td><td><img src="../img/allergens/shrimp.svg" alt="" width="64" height="64"></td><td><img src="../img/allergens/shrimp.svg" alt="" width="96" height="96"></td></tr>
+          <tr><th scope="row">かに</th><td><img src="../img/allergens/crab.svg" alt="" width="24" height="24"></td><td><img src="../img/allergens/crab.svg" alt="" width="32" height="32"></td><td><img src="../img/allergens/crab.svg" alt="" width="48" height="48"></td><td><img src="../img/allergens/crab.svg" alt="" width="64" height="64"></td><td><img src="../img/allergens/crab.svg" alt="" width="96" height="96"></td></tr>
+          <tr><th scope="row">そば</th><td><img src="../img/allergens/soba.svg" alt="" width="24" height="24"></td><td><img src="../img/allergens/soba.svg" alt="" width="32" height="32"></td><td><img src="../img/allergens/soba.svg" alt="" width="48" height="48"></td><td><img src="../img/allergens/soba.svg" alt="" width="64" height="64"></td><td><img src="../img/allergens/soba.svg" alt="" width="96" height="96"></td></tr>
+          <tr><th scope="row">くるみ</th><td><img src="../img/allergens/walnut.svg" alt="" width="24" height="24"></td><td><img src="../img/allergens/walnut.svg" alt="" width="32" height="32"></td><td><img src="../img/allergens/walnut.svg" alt="" width="48" height="48"></td><td><img src="../img/allergens/walnut.svg" alt="" width="64" height="64"></td><td><img src="../img/allergens/walnut.svg" alt="" width="96" height="96"></td></tr>
+          <tr><th scope="row">カシューナッツ</th><td><img src="../img/allergens/cashew.svg" alt="" width="24" height="24"></td><td><img src="../img/allergens/cashew.svg" alt="" width="32" height="32"></td><td><img src="../img/allergens/cashew.svg" alt="" width="48" height="48"></td><td><img src="../img/allergens/cashew.svg" alt="" width="64" height="64"></td><td><img src="../img/allergens/cashew.svg" alt="" width="96" height="96"></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <section id="orbit" class="orbit-section" aria-labelledby="orbit-title">
+      <h2 id="orbit-title">円形配置</h2>
+      <ul class="orbit" aria-label="9品目の円形配置">
+          <li style="--x:50.00%; --y:12.00%"><img src="../img/allergens/egg.svg" alt="" width="52" height="52"><span>卵</span></li>
+          <li style="--x:74.43%; --y:20.89%"><img src="../img/allergens/milk.svg" alt="" width="52" height="52"><span>乳</span></li>
+          <li style="--x:87.42%; --y:43.40%"><img src="../img/allergens/wheat.svg" alt="" width="52" height="52"><span>小麦</span></li>
+          <li style="--x:82.91%; --y:69.00%"><img src="../img/allergens/peanut.svg" alt="" width="52" height="52"><span>落花生</span></li>
+          <li style="--x:63.00%; --y:85.71%"><img src="../img/allergens/shrimp.svg" alt="" width="52" height="52"><span>えび</span></li>
+          <li style="--x:37.00%; --y:85.71%"><img src="../img/allergens/crab.svg" alt="" width="52" height="52"><span>かに</span></li>
+          <li style="--x:17.09%; --y:69.00%"><img src="../img/allergens/soba.svg" alt="" width="52" height="52"><span>そば</span></li>
+          <li style="--x:12.58%; --y:43.40%"><img src="../img/allergens/walnut.svg" alt="" width="52" height="52"><span>くるみ</span></li>
+          <li style="--x:25.57%; --y:20.89%"><img src="../img/allergens/cashew.svg" alt="" width="52" height="52"><span>カシューナッツ</span></li>
+      </ul>
+    </section>
+  </div>
+</main>
+</body>
+</html>

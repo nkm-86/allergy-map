@@ -1,157 +1,3 @@
-
-/* =========================
-   メインビジュアル
-========================= */
-
-.hero {
-    padding: 80px 20px;
-    text-align: center;
-    background-color: #F1EEE5;
-}
-
-.hero h2 {
-    font-size: 32px;
-    color: #657C63;
-    margin-bottom: 20px;
-}
-
-.hero p {
-    font-size: 16px;
-    color: #555555;
-    line-height: 1.8;
-}
-
-
-/* =========================
-   検索エリア
-========================= */
-
-.search-section {
-    max-width: 1000px;
-    margin: 60px auto;
-    padding: 40px;
-    background-color: #FFFFFF;
-    border-radius: 12px;
-    box-shadow: 0 3px 12px rgba(0, 0, 0, 0.05);
-}
-
-.search-section h2 {
-    font-size: 24px;
-    margin-bottom: 25px;
-    color: #444444;
-}
-
-.search-box {
-    display: flex;
-    gap: 10px;
-    margin-bottom: 35px;
-}
-
-.search-box input {
-    flex: 1;
-    padding: 14px;
-    border: 1px solid #DDD8CD;
-    border-radius: 6px;
-    font-size: 15px;
-}
-
-.search-box button {
-    padding: 0 30px;
-    border: none;
-    border-radius: 6px;
-    background-color: #657C63;
-    color: #FFFFFF;
-    font-size: 15px;
-    cursor: pointer;
-}
-
-.search-box button:hover {
-    background-color: #50664F;
-}
-
-
-/* =========================
-   アレルギー検索
-========================= */
-
-.allergy-filter,
-.genre-filter {
-    margin-bottom: 30px;
-}
-
-.allergy-filter h3,
-.genre-filter h3 {
-    font-size: 17px;
-    margin-bottom: 15px;
-    color: #555555;
-}
-
-.allergy-list {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 12px;
-}
-
-.allergy-list label {
-    padding: 10px 18px;
-    background-color: #F5F3ED;
-    border: 1px solid #E5E0D5;
-    border-radius: 20px;
-    font-size: 14px;
-    cursor: pointer;
-}
-
-.allergy-list input {
-    margin-right: 5px;
-    accent-color: #657C63;
-}
-
-.genre-filter select {
-    width: 100%;
-    max-width: 300px;
-    padding: 12px;
-    border: 1px solid #DDD8CD;
-    border-radius: 6px;
-    background-color: #FFFFFF;
-    font-size: 14px;
-}
-
-
-/* =========================
-   検索エリアの見出し
-========================= */
-
-.search-heading {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 25px;
-}
-
-.search-heading h2 {
-    margin-bottom: 0;
-}
-
-.map-search-link {
-    display: inline-block;
-    padding: 10px 18px;
-    background-color: #F1EEE5;
-    border: 1px solid #DDD8CD;
-    border-radius: 6px;
-
-    color: #657C63;
-    font-size: 14px;
-    font-weight: bold;
-    text-decoration: none;
-
-    transition: 0.3s;
-}
-
-.map-search-link:hover {
-    background-color: #E5E9DF;
-}
-
-
 /* =========================
    店舗一覧
 ========================= */
@@ -235,17 +81,19 @@
     align-items: center;
     justify-content: center;
     gap: 8px;
-    color: #8a877e;
+    color: #596057;
     font-size: 12px;
 }
 .restaurant-image-placeholder > .ui-icon { width: 24px; height: 24px; }
 .restaurant-info { display: flex; flex-direction: column; flex: 1; padding: 20px; }
 .restaurant-info h3 { margin: 0 0 8px; font-size: 16px; font-weight: 600; line-height: 1.65; color: #303a30; overflow-wrap: anywhere; }
-.restaurant-genre { margin: 0 0 6px; color: #6c7066; font-size: 12px; line-height: 1.7; }
-.restaurant-area { display: flex; align-items: center; gap: 5px; margin: 0 0 20px; color: #77796f; font-size: 12px; line-height: 1.7; }
-.restaurant-status { display: flex; align-items: center; gap: 6px; margin-top: auto; padding-top: 14px; border-top: 1px solid #eee9df; color: #77796f; font-size: 11px; line-height: 1.7; }
-.restaurant-status.is-verified { color: #50664f; }
+.restaurant-genre { margin: 0 0 6px; color: #596057; font-size: 12px; line-height: 1.7; }
+.restaurant-area { display: flex; align-items: center; gap: 5px; margin: 0 0 16px; color: #596057; font-size: 12px; line-height: 1.7; }
+.restaurant-status { display: flex; align-items: center; gap: 6px; margin-top: auto; padding-top: 14px; border-top: 1px solid #eee9df; color: #596057; font-size: 12px; line-height: 1.7; }
+.restaurant-status.is-verified { color: #3d523c; }
 .restaurant-status .ui-icon { width: 14px; height: 14px; }
+.restaurant-allergen-tags { margin-top: 8px; padding: 6px 10px; border-radius: 6px; background: #eff3e9; color: #3d523c; font-size: 12px; line-height: 1.6; }
+.notice-section h2 { color: #4d604b; }
 .restaurant-list > p { grid-column: 1 / -1; }
 
 /* =========================
@@ -280,40 +128,6 @@
 
 @media screen and (max-width: 768px) {
 
-    .hero {
-        padding: 55px 15px;
-    }
-
-    .hero h2 {
-        font-size: 23px;
-    }
-
-    .hero p {
-        font-size: 14px;
-    }
-
-    .search-section {
-        margin: 30px 15px;
-        padding: 25px 20px;
-    }
-
-    .search-section h2 {
-        font-size: 21px;
-    }
-
-    .search-box button {
-        padding: 0 18px;
-    }
-
-    .allergy-list {
-        gap: 8px;
-    }
-
-    .allergy-list label {
-        padding: 8px 12px;
-        font-size: 13px;
-    }
-
     .restaurant-section {
         margin: 40px auto;
     }
@@ -334,31 +148,6 @@
         padding: 20px;
     }
 
-    .search-heading {
-    gap: 10px;
-}
-
-.map-search-link {
-    padding: 8px 12px;
-    font-size: 12px;
-    white-space: nowrap;
-}
-}
-@media screen and (max-width: 768px) {
-    .search-heading {
-        display: flex;
-        flex-direction: column;
-        align-items: flex-start;
-        gap: 12px;
-    }
-
-    .search-heading h2 {
-        margin-bottom: 0;
-    }
-
-    .map-search-link {
-        align-self: flex-end;
-    }
 }
 @media screen and (min-width: 769px) and (max-width: 1000px) {
     .restaurant-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }

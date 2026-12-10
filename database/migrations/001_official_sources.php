@@ -2,24 +2,12 @@
 // Explicit CLI migration; never run DDL or data migration from page requests.
 if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 require_once dirname(__DIR__, 2) . '/app/config/database.php';
+require_once dirname(__DIR__) . '/helpers.php';
 $pdo = connectDatabase();
-$sqlite = $pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'sqlite';
-$directory = dirname(__DIR__, 2) . '/storage/backups';
-if (!is_dir($directory)) mkdir($directory, 0700, true);
-$backup = $directory . '/before-v3-' . gmdate('Ymd-His') . '-' . bin2hex(random_bytes(3));
-if ($sqlite) {
-    $pdo->exec('VACUUM INTO ' . $pdo->quote($backup . '.sqlite'));
-} else {
-    // Logical data backup of all existing tables. Keep the original schema intact.
-    $data = [];
-    foreach ($pdo->query('SHOW TABLES')->fetchAll(PDO::FETCH_COLUMN) as $table) {
-        $quoted = '`' . str_replace('`', '``', $table) . '`';
-        $data[$table] = ['schema' => $pdo->query('SHOW CREATE TABLE ' . $quoted)->fetch(PDO::FETCH_NUM)[1], 'rows' => $pdo->query('SELECT * FROM ' . $quoted)->fetchAll()];
-    }
-    if (file_put_contents($backup . '.json', json_encode($data, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR)) === false) throw new RuntimeException('Backup failed');
-}
+$sqlite = isSqliteDriver($pdo);
+$backup = createDatabaseBackup($pdo, 'before-v3');
 $original = $pdo->query('SELECT * FROM restaurants ORDER BY id')->fetchAll();
-$columns = $sqlite ? array_column($pdo->query('PRAGMA table_info(restaurants)')->fetchAll(), 'name') : array_column($pdo->query('SHOW COLUMNS FROM restaurants')->fetchAll(), 'Field');
+$columns = getTableColumns($pdo, 'restaurants');
 foreach (['prefecture_code' => 'CHAR(2)', 'city' => 'VARCHAR(100)', 'latitude' => 'DECIMAL(10,7)', 'longitude' => 'DECIMAL(10,7)', 'updated_at' => 'DATETIME'] as $name => $type) {
     if (!in_array($name, $columns, true)) $pdo->exec("ALTER TABLE restaurants ADD COLUMN $name $type NULL");
 }
@@ -40,15 +28,16 @@ $pdo->exec("CREATE TABLE IF NOT EXISTS source_allergens (
  FOREIGN KEY(source_id) REFERENCES allergy_sources(id) ON DELETE CASCADE,
  FOREIGN KEY(allergen_code) REFERENCES allergens(code))");
 foreach ([['restaurants','idx_location','prefecture_code,city'],['restaurants','idx_genre','genre_code'],['allergy_sources','idx_restaurant_status','restaurant_id,verification_status'],['source_allergens','idx_allergen_status','allergen_code,coverage_status']] as [$table,$index,$fields]) {
-    $indexes = $sqlite ? array_column($pdo->query("PRAGMA index_list($table)")->fetchAll(),'name') : array_column($pdo->query("SHOW INDEX FROM $table")->fetchAll(),'Key_name');
+    $indexes = getTableIndexes($pdo, $table);
     if (!in_array($index,$indexes,true)) $pdo->exec("CREATE INDEX $index ON $table($fields)");
 }
 $pdo->beginTransaction();
 try {
     $master = ['egg'=>'卵','milk'=>'乳','wheat'=>'小麦','peanut'=>'落花生','shrimp'=>'えび','crab'=>'かに','buckwheat'=>'そば','walnut'=>'くるみ'];
-    $insert = $pdo->prepare('INSERT INTO allergens(code,name_ja,sort_order) SELECT ?,?,? WHERE NOT EXISTS (SELECT 1 FROM allergens WHERE code=?)');
+    $fromDual = $sqlite ? '' : ' FROM DUAL';
+    $insert = $pdo->prepare("INSERT INTO allergens(code,name_ja,sort_order) SELECT ?,?,?{$fromDual} WHERE NOT EXISTS (SELECT 1 FROM allergens WHERE code=?)");
     foreach (array_keys($master) as $order => $code) $insert->execute([$code,$master[$code],$order,$code]);
-    $source = $pdo->prepare("INSERT INTO allergy_sources(restaurant_id,source_url,source_type,title) SELECT ?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM allergy_sources WHERE restaurant_id=? AND source_url=?)");
+    $source = $pdo->prepare("INSERT INTO allergy_sources(restaurant_id,source_url,source_type,title) SELECT ?,?,?,?{$fromDual} WHERE NOT EXISTS (SELECT 1 FROM allergy_sources WHERE restaurant_id=? AND source_url=?)");
     foreach ($original as $row) {
         if (str_starts_with($row['address'], '大阪府')) $pdo->prepare("UPDATE restaurants SET prefecture_code=COALESCE(prefecture_code,'27'),city=COALESCE(city,'大阪市北区') WHERE id=?")->execute([$row['id']]);
         if (!empty($row['source_url'])) $source->execute([$row['id'],$row['source_url'],str_contains(strtolower($row['source_url']),'.pdf')?'pdf':'web','既存データから移行（内容未確認）',$row['id'],$row['source_url']]);

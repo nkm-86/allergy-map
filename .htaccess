@@ -1,0 +1,6 @@
+# Deny direct web access to sensitive config, bootstrap, and database files
+<FilesMatch "(^\.env(\..*)?$|db_connect\.php$|\.(sqlite|sql|cjs|md)$)">
+    Require all denied
+</FilesMatch>
+
+Options -Indexes

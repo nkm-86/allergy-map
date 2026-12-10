@@ -1,15 +1,20 @@
 <?php
+require_once __DIR__ . '/app/visit-session.php';
+allowsHeroOpening();
 require_once __DIR__ . '/db_connect.php';
 require_once __DIR__ . '/app/icons.php';
 
 // Allergen icons are provided by app/icons.php and local Iconify assets.
 
-// URLパラメータから店舗IDを取得（未指定の場合はID=1をデフォルト表示）
-$id = isset($_GET['id']) ? (int)$_GET['id'] : 1;
+// URLパラメータから店舗IDを取得（未指定・不正値の場合は 0 として未検出表示）
+$id = (isset($_GET['id']) && (is_int($_GET['id']) || (is_string($_GET['id']) && ctype_digit($_GET['id'])))) ? (int)$_GET['id'] : 0;
 
-$stmt = $pdo->prepare('SELECT * FROM restaurants WHERE id = :id');
-$stmt->execute([':id' => $id]);
-$restaurant = $stmt->fetch();
+$restaurant = false;
+if ($id > 0) {
+    $stmt = $pdo->prepare('SELECT * FROM restaurants WHERE id = :id');
+    $stmt->execute([':id' => $id]);
+    $restaurant = $stmt->fetch();
+}
 
 // 関連店舗（同じジャンルを優先し、現在の店舗以外を最大3件取得）
 $related_restaurants = [];
@@ -32,57 +37,49 @@ if ($restaurant) {
 
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 
     <title><?= $restaurant ? htmlspecialchars($restaurant['name'], ENT_QUOTES, 'UTF-8') . ' | ' : '店舗詳細 | ' ?>Allergy Map</title>
 
     <link rel="stylesheet" href="css/common.css">
     <link rel="stylesheet" href="css/detail.css">
+    <?php require __DIR__ . '/app/partials/site-head.php'; ?>
 </head>
 
 <body>
 
-    <!-- =========================
-         ヘッダー
-    ========================== -->
-    <header class="header">
-        <div class="header-inner">
-
-            <h1 class="logo">
-                <a href="index.php">Allergy Map</a>
-            </h1>
-
-            <nav class="navigation">
-                <a href="index.php">HOME</a>
-                <a href="index.php#search">検索</a>
-                <a href="index.php#notice">店舗一覧</a>
-                <a href="map.php">マップ</a>
-            </nav>
-
-        </div>
-    </header>
+    <?php $sitePage = 'detail'; require __DIR__ . '/app/partials/header.php'; ?>
 
 
-    <main>
+    <main id="main-content">
 
         <?php if (!$restaurant): ?>
             <!-- 該当店舗が存在しない場合 -->
             <section class="detail-container">
                 <div class="detail-not-found">
-                    <h2>指定された店舗情報が見つかりませんでした。</h2>
+                    <h1>指定された店舗情報が見つかりませんでした。</h1>
                     <p>URLが正しいかご確認いただくか、店舗一覧からお探しください。</p>
                     <a href="index.php#notice" class="btn-primary"><?= appIcon('arrow-left') ?> 店舗一覧へ戻る</a>
                 </div>
             </section>
         <?php else: ?>
             <?php
-            $tags = officialTags($pdo, (int)$restaurant['id']);
-            $sources_stmt=$pdo->prepare('SELECT * FROM allergy_sources WHERE restaurant_id=? ORDER BY id');
-            $sources_stmt->execute([$restaurant['id']]);
-            $sources=$sources_stmt->fetchAll();
-            $supported_codes = publishedCodes($pdo, (int)$restaurant['id']);
-            $coverage = allergenCoverage($pdo, (int)$restaurant['id']);
-            $map_query = rawurlencode($restaurant['name'] . ' ' . $restaurant['address']);
+            $rid = (int)$restaurant['id'];
+            $sources_stmt = $pdo->prepare('SELECT * FROM allergy_sources WHERE restaurant_id=? ORDER BY id');
+            $sources_stmt->execute([$rid]);
+            $sources = $sources_stmt->fetchAll();
+            $tags = resolveOfficialTagFromStates(array_column($sources, 'verification_status'));
+            $supported_codes = publishedCodes($pdo, $rid);
+            $coverage = allergenCoverage($pdo, $rid);
+            $allergenTags = allergenDisplayTags($pdo, $rid);
+            $relatedIds = array_map(fn($r) => (int)$r['id'], $related_restaurants);
+            $relatedTagsMap = officialTagsByRestaurantIds($pdo, $relatedIds);
+            $lat = trim((string)($restaurant['latitude'] ?? ''));
+            $lng = trim((string)($restaurant['longitude'] ?? ''));
+            $map_query = ($lat !== '' && $lng !== '' && is_numeric($lat) && is_numeric($lng))
+                ? rawurlencode($lat . ',' . $lng)
+                : rawurlencode($restaurant['name'] . ' ' . $restaurant['address']);
+            $heroImagePath = resolveRestaurantImage($restaurant['image_path'] ?? '', __DIR__);
             ?>
 
             <!-- パンくずリスト -->
@@ -102,10 +99,16 @@ if ($restaurant) {
                 <section class="detail-hero-card">
 
                     <div class="detail-hero-image">
+                        <?php if ($heroImagePath !== null): ?>
                         <img
-                            src="<?= htmlspecialchars($restaurant['image_path'], ENT_QUOTES, 'UTF-8') ?>"
+                            src="<?= htmlspecialchars($heroImagePath, ENT_QUOTES, 'UTF-8') ?>"
                             alt="<?= htmlspecialchars($restaurant['name'], ENT_QUOTES, 'UTF-8') ?>のイメージ画像"
+                            decoding="async"
+                            width="600" height="450"
                         >
+                        <?php else: ?>
+                        <span class="restaurant-image-placeholder"><?= appIcon('file-text') ?><span>画像なし</span></span>
+                        <?php endif; ?>
                     </div>
 
                     <div class="detail-hero-content">
@@ -121,7 +124,7 @@ if ($restaurant) {
                             <?php endif; ?>
                         </div>
 
-                        <h2 class="detail-title"><?= htmlspecialchars($restaurant['name'], ENT_QUOTES, 'UTF-8') ?></h2>
+                        <h1 class="detail-title"><?= htmlspecialchars($restaurant['name'], ENT_QUOTES, 'UTF-8') ?></h1>
 
                         <p class="detail-address">
                             <?= appIcon('map-pin') ?> <?= htmlspecialchars($restaurant['address'], ENT_QUOTES, 'UTF-8') ?>
@@ -218,7 +221,7 @@ if ($restaurant) {
                             </div>
                             <div>
                                 <dt>アレルギー表示</dt>
-                                <dd><?= htmlspecialchars(implode(' / ', $tags), ENT_QUOTES, 'UTF-8') ?></dd>
+                                <dd><?= htmlspecialchars(implode(' / ', array_merge($tags, $allergenTags)), ENT_QUOTES, 'UTF-8') ?></dd>
                             </div>
                             <div>
                                 <dt>情報提供元</dt>
@@ -255,14 +258,22 @@ if ($restaurant) {
                         <div class="related-list">
                             <?php foreach ($related_restaurants as $rel): ?>
                                 <?php
-                                $rel_tags = officialTags($pdo, (int)$rel['id']);
+                                $rel_tags = $relatedTagsMap[(int)$rel['id']] ?? ['公式情報未登録'];
+                                $relImagePath = resolveRestaurantImage($rel['image_path'] ?? '', __DIR__);
                                 ?>
                                 <article class="related-card">
                                     <div class="related-image">
+                                        <?php if ($relImagePath !== null): ?>
                                         <img
-                                            src="<?= htmlspecialchars($rel['image_path'], ENT_QUOTES, 'UTF-8') ?>"
+                                            src="<?= htmlspecialchars($relImagePath, ENT_QUOTES, 'UTF-8') ?>"
                                             alt="<?= htmlspecialchars($rel['name'], ENT_QUOTES, 'UTF-8') ?>"
+                                            loading="lazy"
+                                            decoding="async"
+                                            width="400" height="300"
                                         >
+                                        <?php else: ?>
+                                        <span class="restaurant-image-placeholder"><?= appIcon('file-text') ?><span>画像なし</span></span>
+                                        <?php endif; ?>
                                     </div>
                                     <div class="related-info">
                                         <p class="related-genre"><?= htmlspecialchars($rel['genre'], ENT_QUOTES, 'UTF-8') ?></p>
@@ -286,8 +297,8 @@ if ($restaurant) {
 <?php if (!$sources): ?><p>公式アレルギー情報を確認中</p><?php endif; ?>
 <?php foreach ($sources as $source): ?>
 <div class="allergy-note-box official-source"><strong><?= htmlspecialchars($source['title'], ENT_QUOTES, 'UTF-8') ?></strong><p>情報形式：<?= ['web'=>'Web','pdf'=>'PDF','other'=>'その他'][$source['source_type']] ?? 'その他' ?></p>
-<p>確認状態：<?= ['verified'=>'公式情報を確認済み','pending'=>'情報の確認待ち','invalid'=>'リンクまたは情報に問題あり'][$source['verification_status']] ?? '未確認' ?> ／ 最終確認：<?= htmlspecialchars($source['checked_at'] ?? '未確認', ENT_QUOTES, 'UTF-8') ?></p>
-<?php if (filter_var($source['source_url'], FILTER_VALIDATE_URL) && in_array(strtolower(parse_url($source['source_url'], PHP_URL_SCHEME)), ['http','https'], true)): ?><a class="source-url-link" href="<?= htmlspecialchars($source['source_url'], ENT_QUOTES, 'UTF-8') ?>" target="_blank" rel="noopener noreferrer"><?= htmlspecialchars($source['source_url'], ENT_QUOTES, 'UTF-8') ?></a><?php endif; ?>
+<p>確認状態：<?= ['verified'=>'公式情報を確認済み','pending'=>'情報の確認待ち','invalid'=>'リンクまたは情報に問題あり'][$source['verification_status']] ?? '未確認' ?> ／ 最終確認：<?= htmlspecialchars($source['checked_at'] ?? '未確認', ENT_QUOTES, 'UTF-8') ?><?php if (isSourceStale($source['checked_at'] ?? null)): ?>（最終確認から1年以上経過）<?php endif; ?></p>
+<?php if ($source['verification_status'] !== 'invalid' && validSourceUrl((string)$source['source_url'])): ?><a class="source-url-link" href="<?= htmlspecialchars($source['source_url'], ENT_QUOTES, 'UTF-8') ?>" target="_blank" rel="noopener noreferrer"><?= htmlspecialchars($source['source_url'], ENT_QUOTES, 'UTF-8') ?></a><?php endif; ?>
 </div><?php endforeach; ?></section>
 <!-- 戻るボタン -->
                 <div class="detail-bottom-nav">
@@ -326,13 +337,8 @@ if ($restaurant) {
     </main>
 
 
-    <!-- =========================
-         フッター
-    ========================== -->
-    <footer class="footer">
-        <p>&copy; 2026 Allergy Map. All Rights Reserved.</p>
-    </footer>
+    <?php require __DIR__ . '/app/partials/footer.php'; ?>
 
-    <script src="js/common.js"></script>
+    <script src="js/restaurant-cards.js"></script>
 </body>
 </html>

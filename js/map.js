@@ -3,15 +3,21 @@
     const cards = [...document.querySelectorAll('.map-restaurant-card')];
     const canvas = document.getElementById('restaurant-map');
     const selected = document.getElementById('map-selected');
+    const locationNote = document.querySelector('.map-location-note');
+    const defaultLocationNote = locationNote ? locationNote.textContent : '';
     let map;
     let layer;
     const markers = new Map();
     const motion = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
     function position(card) {
-        if (!card.dataset.latitude || !card.dataset.longitude) return null;
-        const lat = Number(card.dataset.latitude), lng = Number(card.dataset.longitude);
-        return Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat)<=90 && Math.abs(lng)<=180 ? [lat,lng] : null;
+        const rawLat = (card.dataset.latitude || '').trim();
+        const rawLng = (card.dataset.longitude || '').trim();
+        if (rawLat === '' || rawLng === '') return null;
+        const lat = Number(rawLat), lng = Number(rawLng);
+        return Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180 ? [lat, lng] : null;
     }
+
     function selectCard(card, fromMarker = false) {
         cards.forEach(item => {
             const active = item === card;
@@ -30,33 +36,36 @@
         address.textContent = card.dataset.address || card.querySelector('.card-address')?.textContent;
         const link = card.querySelector('.card-actions a').cloneNode(true);
         selected.append(title, address, link);
-        const marker = activeMarker;
-        if (marker) {
-            map.setView(marker.getLatLng(), Math.max(map.getZoom(), 17), { animate: motion });
-            marker.openTooltip();
+        if (activeMarker) {
+            map.setView(activeMarker.getLatLng(), Math.max(map.getZoom(), 17), { animate: motion });
+            activeMarker.openTooltip();
             const coordinates = document.createElement('p');
             coordinates.className = 'map-coordinates';
-            const point = marker.getLatLng();
+            const point = activeMarker.getLatLng();
             coordinates.textContent = `店舗・施設の登録位置：緯度 ${point.lat.toFixed(6)} / 経度 ${point.lng.toFixed(6)}`;
             selected.append(coordinates);
         } else {
             const note = document.createElement('p');
             note.textContent = position(card) ? '地図を利用できません。店舗詳細で住所をご確認ください。' : 'この店舗の地図位置は未登録です。店舗詳細をご確認ください。';
             selected.append(note);
+            selected.setAttribute('tabindex', '-1');
+            selected.scrollIntoView({ behavior: motion ? 'smooth' : 'auto', block: 'nearest' });
+            selected.focus({ preventScroll: true });
         }
         if (fromMarker) card.scrollIntoView({ behavior: motion ? 'smooth' : 'auto', block: 'nearest' });
-        else if (window.innerWidth <= 640) canvas.scrollIntoView({ behavior: motion ? 'smooth' : 'auto', block: 'center' });
+        else if (window.innerWidth <= 640 && activeMarker) canvas.scrollIntoView({ behavior: motion ? 'smooth' : 'auto', block: 'center' });
     }
+
     cards.forEach(card => {
         const button = card.querySelector('.show-on-map');
         if (!position(card)) {
-            // Keep the address accessible without suggesting there is a pin.
             button.replaceChildren(document.createTextNode('住所を確認（位置未登録）'));
             card.classList.add('position-missing');
         }
         button.setAttribute('aria-pressed', 'false');
         button.addEventListener('click', () => selectCard(card));
     });
+
     function fitAll() {
         if (!map) return;
         map.closePopup();
@@ -64,12 +73,13 @@
         if (points.length) map.fitBounds(L.latLngBounds(points), { padding: [45, 45], maxZoom: 16, animate: motion });
         else map.setView([34.704, 135.5], 15);
     }
-    function refreshMarkers() {
+
+    function buildMarkers() {
         if (!map) return;
         layer.clearLayers();
         markers.clear();
         const groups = new Map();
-        cards.filter(card => !card.hidden).forEach(card => {
+        cards.forEach(card => {
             const point = position(card);
             if (!point) return;
             const key = point.join(',');
@@ -101,20 +111,31 @@
                     list.append(button);
                 });
                 marker.bindPopup(list);
-            } else marker.on('click', () => selectCard(first, true));
+                marker.on('popupopen', () => {
+                    const firstBtn = list.querySelector('button');
+                    if (firstBtn) firstBtn.focus();
+                });
+                marker.on('popupclose', () => {
+                    const el = marker.getElement();
+                    if (el) el.focus();
+                });
+            } else {
+                marker.on('click', () => selectCard(first, true));
+            }
             group.cards.forEach(card => markers.set(card, marker));
         });
         fitAll();
     }
-    const visible = cards.filter(card => !card.hidden);
-    const located = visible.filter(card => position(card)).length;
-    document.getElementById('map-summary').textContent = `地図表示 ${located}件 ／ 位置未登録 ${visible.length - located}件`;
+
+    const located = cards.filter(card => position(card)).length;
+    document.getElementById('map-summary').textContent = `地図表示 ${located}件 ／ 位置未登録 ${cards.length - located}件`;
     const emptyOverlay = document.getElementById('map-empty-overlay');
     if (!located) {
         emptyOverlay.hidden = false;
-        emptyOverlay.textContent = visible.length ? '店舗の位置は登録準備中です。背景は梅田周辺の地図です。一覧の「住所を確認」から店舗情報をご覧ください。' : '条件に合う店舗がありません。検索条件を変更してください。';
+        emptyOverlay.textContent = cards.length ? '店舗の位置は登録準備中です。背景は梅田周辺の地図です。一覧の「住所を確認」から店舗情報をご覧ください。' : '条件に合う店舗がありません。検索条件を変更してください。';
     }
     document.getElementById('show-all').disabled = !located;
+
     if (window.L) {
         canvas.replaceChildren();
         map = L.map(canvas, { scrollWheelZoom: false, zoomControl: false }).setView([34.704, 135.5], 15);
@@ -123,16 +144,34 @@
             maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
         }).addTo(map);
         let hasTiles = false;
-        tiles.on('tileload', () => { hasTiles = true; });
+        tiles.on('tileload', () => {
+            hasTiles = true;
+            if (locationNote) locationNote.textContent = defaultLocationNote;
+        });
         tiles.on('tileerror', () => {
-            if (!hasTiles) document.querySelector('.map-location-note').textContent = '地図背景を読み込めません。ネットワーク接続をご確認ください。座標登録済みの店舗のみ表示します。';
+            if (!hasTiles && locationNote) locationNote.textContent = '地図背景を読み込めません。ネットワーク接続をご確認ください。座標登録済みの店舗のみ表示します。';
         });
         layer = L.layerGroup().addTo(map);
-        refreshMarkers();
-        new ResizeObserver(() => map.invalidateSize()).observe(canvas);
+        buildMarkers();
+        let resizeRaf = 0;
+        new ResizeObserver(() => {
+            if (resizeRaf) return;
+            resizeRaf = window.requestAnimationFrame(() => {
+                map.invalidateSize();
+                resizeRaf = 0;
+            });
+        }).observe(canvas);
     } else {
-        canvas.querySelector('.map-fallback').textContent = '地図を読み込めませんでした。ネットワーク接続をご確認ください。店舗情報は一覧からご覧いただけます。';
+        const fallback = canvas.querySelector('.map-fallback');
+        if (fallback) fallback.textContent = '地図を読み込めませんでした。ネットワーク接続をご確認ください。店舗情報は一覧からご覧いただけます。';
         document.getElementById('show-all').disabled = true;
+        selected.textContent = '地図を利用できません。一覧の「店舗詳細」から住所をご確認ください。';
+        cards.forEach(card => {
+            if (position(card)) {
+                const btn = card.querySelector('.show-on-map');
+                if (btn) btn.disabled = true;
+            }
+        });
     }
     document.getElementById('show-all').addEventListener('click', fitAll);
 })();

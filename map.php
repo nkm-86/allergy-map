@@ -1,57 +1,47 @@
 <?php
+require_once __DIR__ . '/app/visit-session.php';
+allowsHeroOpening();
 require_once __DIR__ . '/db_connect.php';
 require_once __DIR__ . '/app/icons.php';
 
 $keyword = requestText($_GET,'keyword');
-$selected_allergies = isset($_GET['allergies']) && is_array($_GET['allergies']) ? array_values(array_filter($_GET['allergies'],'is_string')) : [];
 $selected_genre = requestText($_GET,'genre');
 $selected_prefecture = requestText($_GET,'prefecture');
-$restaurants = searchRestaurants($pdo, $_GET);
+$restaurants = searchRestaurants($pdo, $_GET, 100, 0);
+$restaurantIds = array_map(fn($r) => (int)$r['id'], $restaurants);
+$officialTagsMap = officialTagsByRestaurantIds($pdo, $restaurantIds);
+$allergenTagsMap = allergenDisplayTagsByRestaurantIds($pdo, $restaurantIds);
+$locatedCount = count(array_filter($restaurants, fn($r) => trim((string)($r['latitude'] ?? '')) !== '' && trim((string)($r['longitude'] ?? '')) !== ''));
+$filterResetUrl = 'map.php';
 ?>
 <!DOCTYPE html>
 <html lang="ja">
 
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 
     <title>マップから探す | Allergy Map</title>
 
     <link rel="stylesheet" href="css/common.css">
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="anonymous">
     <link rel="stylesheet" href="css/map.css">
+    <?php require __DIR__ . '/app/partials/site-head.php'; ?>
 </head>
 
 <body class="map-page">
 
-    <!-- =========================
-         ヘッダー
-    ========================== -->
-    <header class="header">
-        <div class="header-inner">
-
-            <h1 class="logo">
-                <a href="index.php">Allergy Map</a>
-            </h1>
-
-            <nav class="navigation">
-                <a href="index.php">HOME</a>
-                <a href="index.php#search">検索</a>
-                <a href="map.php">マップ</a>
-            </nav>
-
-        </div>
-    </header>
+    <?php $sitePage = 'map'; require __DIR__ . '/app/partials/header.php'; ?>
 
 
-    <main>
+    <main id="main-content">
 
         <!-- =========================
              ページタイトル
         ========================== -->
         <section class="map-hero">
             <div class="map-eyebrow">EXPLORE RESTAURANTS</div>
-            <h2>あなたに合うお店を、地図から。</h2>
+            <h1>あなたに合うお店を、地図から。</h1>
             <p>エリアとアレルギー情報を見比べながら、次の食事の行き先を。</p>
         </section>
 
@@ -69,7 +59,7 @@ $restaurants = searchRestaurants($pdo, $_GET);
                         name="keyword"
                         value="<?= htmlspecialchars($keyword, ENT_QUOTES, 'UTF-8') ?>"
                         placeholder="店名・住所で検索"
-                        aria-label="地域や駅名で検索"
+                        aria-label="店名や住所で検索"
                     >
 
                     <button type="submit"><?= appIcon('search') ?> 検索</button>
@@ -92,7 +82,7 @@ $restaurants = searchRestaurants($pdo, $_GET);
             <div class="map-area">
 
                 <div class="map-panel-heading"><div><span class="map-live-dot"></span> 梅田・大阪駅周辺</div><button type="button" id="show-all">すべて表示 <?= appIcon('external-link') ?></button></div>
-                <p class="map-summary" id="map-summary" role="status"></p>
+                <p class="map-summary" id="map-summary" role="status"><?= count($restaurants) ?>件中<?= $locatedCount ?>件を地図に表示</p>
                 <div class="map-viewport">
                 <div id="restaurant-map" role="region" aria-label="店舗の位置を表示する地図"><p class="map-fallback">地図を読み込み中です。店舗情報は一覧からご覧いただけます。</p></div>
                 <p class="map-empty-overlay" id="map-empty-overlay" hidden></p>
@@ -116,15 +106,24 @@ $restaurants = searchRestaurants($pdo, $_GET);
                 <div class="map-card-grid">
                 <?php foreach ($restaurants as $index => $restaurant): ?>
                     <?php
-                    $tags = officialTags($pdo, (int)$restaurant['id']);
+                    $rid = (int)$restaurant['id'];
+                    $tags = $officialTagsMap[$rid] ?? ['公式情報未登録'];
+                    $allergenTags = $allergenTagsMap[$rid] ?? [];
+                    $imagePath = resolveRestaurantImage($restaurant['image_path'] ?? '', __DIR__);
                     ?>
                     <article class="map-restaurant-card" data-latitude="<?= htmlspecialchars((string)$restaurant['latitude'], ENT_QUOTES, 'UTF-8') ?>" data-longitude="<?= htmlspecialchars((string)$restaurant['longitude'], ENT_QUOTES, 'UTF-8') ?>" data-name="<?= htmlspecialchars($restaurant['name'], ENT_QUOTES, 'UTF-8') ?>" data-address="<?= htmlspecialchars($restaurant['address'], ENT_QUOTES, 'UTF-8') ?>">
 
                         <div class="map-restaurant-image"><span class="card-number"><?= $index + 1 ?></span>
+                            <span class="restaurant-image-placeholder"><?= appIcon('file-text') ?><span>画像なし</span></span>
+                            <?php if ($imagePath !== null): ?>
                             <img
-                                src="<?= htmlspecialchars($restaurant['image_path'], ENT_QUOTES, 'UTF-8') ?>"
+                                src="<?= htmlspecialchars($imagePath, ENT_QUOTES, 'UTF-8') ?>"
                                 alt="<?= htmlspecialchars($restaurant['name'], ENT_QUOTES, 'UTF-8') ?>"
+                                loading="lazy"
+                                decoding="async"
+                                width="400" height="300"
                             >
+                            <?php endif; ?>
                         </div>
 
                         <div class="map-restaurant-info">
@@ -134,7 +133,7 @@ $restaurants = searchRestaurants($pdo, $_GET);
                             <p class="card-genre"><?= htmlspecialchars($restaurant['genre'], ENT_QUOTES, 'UTF-8') ?></p><p class="card-address"><?= htmlspecialchars($restaurant['address'], ENT_QUOTES, 'UTF-8') ?></p>
 
                             <div class="map-allergy-info">
-                                <?php foreach ($tags as $tag): ?>
+                                <?php foreach (array_merge($tags, $allergenTags) as $tag): ?>
                                     <span><?= htmlspecialchars($tag, ENT_QUOTES, 'UTF-8') ?></span>
                                 <?php endforeach; ?>
                             </div>
@@ -177,14 +176,10 @@ $restaurants = searchRestaurants($pdo, $_GET);
     </main>
 
 
-    <!-- =========================
-         フッター
-    ========================== -->
-    <footer class="footer">
-        <p>&copy; 2026 Allergy Map. All Rights Reserved.</p>
-    </footer>
+    <?php require __DIR__ . '/app/partials/footer.php'; ?>
 
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script>
+    <script src="js/restaurant-cards.js"></script>
     <script src="js/map.js"></script>
 </body>
 </html>

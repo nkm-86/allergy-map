@@ -1,4 +1,3 @@
-
 /* =========================
    共通設定
 ========================= */
@@ -15,133 +14,32 @@ body {
     font-family: "Noto Sans JP", sans-serif;
 }
 
-/* =========================
-   ヘッダー
-========================= */
-
-.header {
-    width: 100%;
-    height: 75px;
-    background-color: #FFFFFF;
-    border-bottom: 1px solid #EAE5DC;
-
-    position: sticky;
-    top: 0;
-    z-index: 1000;
-
-    /* 表示・非表示のアニメーション */
-    transition: transform 0.3s ease;
-}
-
-/* 下スクロール時に隠す */
-.header.hide {
-    transform: translateY(-100%);
-}
-
-.header-inner {
-    max-width: 1200px;
-    height: 100%;
-    margin: 0 auto;
-    padding: 0 30px;
-
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-}
-
-/* ロゴ */
-
-.logo {
-    font-size: 25px;
-    font-weight: bold;
-    color: #657C63;
-}
-
-.logo a {
-    color: inherit;
+.skip-link {
+    position: fixed;
+    left: -9999px;
+    top: 8px;
+    z-index: 2000;
+    background: var(--site-ink);
+    color: var(--site-white);
+    padding: 10px 16px;
+    border-radius: 6px;
+    font-size: 14px;
     text-decoration: none;
 }
 
-/* ナビゲーション */
-
-.navigation {
-    display: flex;
-    align-items: center;
-    gap: 35px;
+.skip-link:focus {
+    left: 12px;
 }
 
-.navigation a {
-    color: #444444;
-    font-size: 15px;
-    font-weight: 500;
-    text-decoration: none;
-
-    transition: color 0.3s;
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible {
+    outline: 3px solid #4d604b;
+    outline-offset: 2px;
 }
 
-.navigation a:hover {
-    color: #8B9D79;
-}
-
-/* =========================
-   フッター
-========================= */
-
-.footer {
-    width: 100%;
-    padding: 25px 15px;
-    margin-top: 60px;
-
-    background-color: #EAE4D9;
-    text-align: center;
-}
-
-.footer p {
-    color: #666666;
-    font-size: 13px;
-}
-
-/* =========================
-   スマホ対応
-========================= */
-
-@media screen and (max-width: 600px) {
-
-    .header {
-        height: 65px;
-    }
-
-    .header-inner {
-        padding: 0 15px;
-    }
-
-    .logo {
-        font-size: 19px;
-    }
-
-    .navigation {
-        gap: 18px;
-    }
-
-    .navigation a {
-        font-size: 13px;
-    }
-
-    .footer {
-        margin-top: 40px;
-        padding: 20px 10px;
-    }
-}
-
-@media screen and (max-width: 600px) {
-    .navigation a[href="index.html#search"] {
-        display: none;
-    }
-    .navigation a[href="index.html#notice"] {
-        display: none;
-    }
-}
-.official-filters{display:flex;flex-wrap:wrap;gap:16px;align-items:center;width:100%;margin:16px 0 4px;font-size:12px;color:#50664f}.official-filters p{width:100%;line-height:1.8}.official-filters select{padding:10px;border:1px solid #ddd8cd;border-radius:6px;background:white;max-width:100%}.official-filters input{accent-color:#657c63}
+.official-filters{display:flex;flex-wrap:wrap;gap:14px 16px;align-items:center;width:100%;margin:16px 0 4px;font-size:13px;color:#3d503c}.official-filters p{width:100%;line-height:1.8}.official-filters label{display:inline-flex;align-items:center;gap:6px;min-height:40px;cursor:pointer}.official-filters select{padding:10px;border:1px solid #ddd8cd;border-radius:6px;background:white;max-width:100%;min-height:40px}.official-filters input{accent-color:#4d604b;width:16px;height:16px}.filter-reset-link{display:inline-flex;align-items:center;min-height:40px;padding:6px 12px;border:1px solid #cfd6c9;border-radius:6px;background:#f5f7f2;color:#3d503c;font-size:12px;text-decoration:none}.filter-reset-link:hover{background:#e7ede1}.free-menu-filters{display:flex;flex-wrap:wrap;gap:8px 12px;width:100%;border:1px solid #e2e6dc;border-radius:8px;padding:12px 14px;background:#fafbf8}.free-menu-filters legend{padding:0 6px;font-size:12px;font-weight:600;color:#3d503c}.free-menu-filters label{padding:6px 10px;background:#fff;border:1px solid #dce2d9;border-radius:20px;min-height:36px;font-size:12px}
 
 /* Local SVGs from Iconify: see img/icons/sources.json and license metadata. */
 .ui-icon{display:inline-block;width:1.1em;height:1.1em;flex-shrink:0;vertical-align:-.16em;background-color:currentColor;mask-repeat:no-repeat;mask-position:center;mask-size:contain;-webkit-mask-repeat:no-repeat;-webkit-mask-position:center;-webkit-mask-size:contain}
@@ -153,6 +51,7 @@ body {
 .icon-crab{mask-image:url('../img/icons/crab.svg');-webkit-mask-image:url('../img/icons/crab.svg')}
 .icon-buckwheat{mask-image:url('../img/icons/buckwheat.svg');-webkit-mask-image:url('../img/icons/buckwheat.svg')}
 .icon-walnut{mask-image:url('../img/icons/walnut.svg');-webkit-mask-image:url('../img/icons/walnut.svg')}
+.icon-home{mask-image:url('../img/icons/home.svg');-webkit-mask-image:url('../img/icons/home.svg')}
 .icon-map{mask-image:url('../img/icons/map.svg');-webkit-mask-image:url('../img/icons/map.svg')}
 .icon-map-pin{mask-image:url('../img/icons/map-pin.svg');-webkit-mask-image:url('../img/icons/map-pin.svg')}
 .icon-search{mask-image:url('../img/icons/search.svg');-webkit-mask-image:url('../img/icons/search.svg')}

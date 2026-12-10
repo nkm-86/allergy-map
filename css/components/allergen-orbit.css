@@ -1,0 +1,189 @@
+.hero-orbit {
+    --orbit-duration: 50s;
+    width: min(100%, 490px);
+    margin-inline: auto;
+    text-align: center;
+}
+
+.hero-orbit-stage {
+    position: relative;
+    aspect-ratio: 1;
+    container-type: inline-size;
+    overflow: clip;
+}
+
+.hero-orbit-center {
+    position: absolute;
+    z-index: 1;
+    top: 50%;
+    left: 50%;
+    display: grid;
+    place-items: center;
+    width: max-content;
+    transform: translate(-50%, -50%);
+    line-height: 1.35;
+}
+
+.hero-orbit-count,
+.hero-orbit-center-copy {
+    grid-area: 1 / 1;
+}
+
+.hero-orbit-count {
+    color: var(--hero-line);
+    font: 400 clamp(94px, 29cqw, 248px)/1 "Sawarabi Gothic", "Yu Gothic", Meiryo, sans-serif;
+    font-synthesis: none;
+    letter-spacing: -.045em;
+}
+
+.hero-orbit-center-copy {
+    display: grid;
+    gap: 5px;
+    color: var(--hero-ink);
+    font-size: clamp(15px, 4.2cqw, 27px);
+}
+
+.hero-orbit-category {
+    color: var(--hero-muted);
+    font-size: clamp(11px, 2.8cqw, 15px);
+}
+
+.hero-orbit-connections {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    fill: none;
+    stroke: var(--hero-line);
+    stroke-width: 1.5;
+}
+
+.hero-orbit-track {
+    position: absolute;
+    z-index: 2;
+    inset: 0;
+    pointer-events: none;
+    animation: hero-orbit-spin var(--orbit-duration) linear infinite paused;
+}
+
+.hero-orbit-track ul {
+    list-style: none;
+}
+
+.hero-orbit-track li {
+    position: absolute;
+    top: calc(50% + var(--orbit-radius) * var(--orbit-y));
+    left: calc(50% + var(--orbit-radius) * var(--orbit-x));
+    transform: translate(-50%, -50%);
+}
+
+.hero-orbit-track a {
+    display: grid;
+    place-items: center;
+    align-content: center;
+    gap: clamp(3px, 1cqw, 7px);
+    width: clamp(54px, 17cqw, 104px);
+    min-height: 54px;
+    padding: 2px;
+    color: var(--hero-ink);
+    text-decoration: none;
+    font-size: clamp(11px, 3.5cqw, 14px);
+    line-height: 1.15;
+    line-break: strict;
+    text-wrap: balance;
+    pointer-events: auto;
+    animation: hero-orbit-spin var(--orbit-duration) linear infinite reverse paused;
+}
+
+.hero-orbit-track img {
+    width: clamp(33px, 11cqw, 76px);
+    height: auto;
+}
+
+.hero-orbit-track a:is(:hover, [aria-current]) span {
+    text-decoration: underline;
+    text-underline-offset: .25em;
+}
+
+.hero-orbit.is-rotating .hero-orbit-track,
+.hero-orbit.is-rotating .hero-orbit-track a {
+    animation-play-state: running;
+}
+
+.hero-orbit.is-rotating:has(.hero-orbit-track a:focus-visible) .hero-orbit-track,
+.hero-orbit.is-rotating:has(.hero-orbit-track a:focus-visible) .hero-orbit-track a {
+    animation-play-state: paused;
+}
+
+@media (hover: hover) {
+    .hero-orbit.is-rotating:has(.hero-orbit-track a:hover) .hero-orbit-track,
+    .hero-orbit.is-rotating:has(.hero-orbit-track a:hover) .hero-orbit-track a {
+        animation-play-state: paused;
+    }
+}
+
+.hero .hero-turn-control {
+    margin-top: 4px;
+    font-size: 13px;
+    border-color: transparent;
+    color: var(--hero-muted);
+    background: var(--hero-white);
+}
+
+.hero .hero-turn-control:hover {
+    background: var(--hero-surface);
+}
+
+.hero-turn-control[hidden] {
+    display: none;
+}
+
+@keyframes hero-orbit-spin {
+    from { transform: rotate(0turn); }
+    to { transform: rotate(1turn); }
+}
+
+@media (min-width: 1100px) {
+    .hero-orbit {
+        position: absolute;
+        inset-block-start: 50%;
+        inset-inline-start: calc(100% - var(--hero-orbit-size) * .40);
+        width: var(--hero-orbit-size);
+        margin: 0;
+        transform: translate(-50%, -50%);
+    }
+
+    .hero-orbit:has([data-orbit-item]:focus-visible) {
+        inset-inline-start: calc(100% - var(--hero-orbit-size) * .37 - 56px);
+    }
+
+    .hero .hero-turn-control {
+        position: absolute;
+        inset-block-start: calc(87% + 48px);
+        inset-inline-start: 50%;
+        margin: 0;
+        transform: translateX(-50%);
+    }
+}
+
+@media (max-width: 380px) {
+    .hero-orbit-track a {
+        width: 48px;
+        min-height: 44px;
+        gap: 1px;
+        padding: 1px 2px;
+        font-size: 10px;
+        line-height: 1;
+    }
+
+    .hero-orbit-track img {
+        width: 29px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .hero-orbit-track,
+    .hero-orbit-track a {
+        animation: none;
+    }
+}
