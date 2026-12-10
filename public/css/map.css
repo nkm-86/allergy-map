@@ -49,4 +49,3 @@
 .map-restaurant-card.position-missing .card-actions button{background:var(--site-surface);color:var(--site-muted);border:1px solid var(--site-line)}
 @media(max-width:640px){.map-empty-overlay{padding:12px;font-size: 13px;left:10px}.map-legend{font-size: 12px}.map-summary{font-size: 13px}}
 .map-hero h1,.map-hero h2{font-family:var(--site-display-font);font-weight:400;font-synthesis:none}
-.leaflet-tile-pane{filter:grayscale(1)}

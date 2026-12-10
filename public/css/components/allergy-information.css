@@ -42,6 +42,10 @@
     max-width: 53em;
 }
 
+.allergy-conveyor-note {
+    margin-top: 12px;
+}
+
 .allergy-category-counts {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));

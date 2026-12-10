@@ -31,19 +31,18 @@
 .conveyor-hero-visual {
     min-width: 0;
     display: grid;
-    gap: clamp(8px, 2vh, 24px);
+    gap: clamp(8px, 1.5vh, 16px);
 }
 
 .conveyor-reading {
-    min-height: 210px;
+    min-height: 184px;
     margin-inline: clamp(4px, 2.6vw, 48px) clamp(20px, 4vw, 72px);
     padding-top: 12px;
     border-top: 1px solid var(--site-line);
 }
 
 .reading-state,
-.reading-kind,
-.conveyor-explanation {
+.reading-kind {
     color: var(--site-muted);
     font-size: 15px;
     line-height: 1.65;
@@ -77,10 +76,6 @@
     margin-top: 4px;
     color: var(--site-ink);
     text-underline-offset: .2em;
-}
-
-.conveyor-explanation {
-    margin-top: 8px;
 }
 
 .conveyor-controls:not([hidden]) {
