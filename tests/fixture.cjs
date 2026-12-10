@@ -7,7 +7,6 @@ function withFixture(run) {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'allergy-map-'));
     const env = {
         ...process.env,
-        DB_DRIVER: 'sqlite',
         DB_SQLITE_PATH: path.join(dir, 'test.sqlite'),
         DB_BACKUP_DIR: path.join(dir, 'backups'),
     };

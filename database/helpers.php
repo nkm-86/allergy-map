@@ -1,52 +1,55 @@
 <?php
-/**
- * マイグレーション・シード共通のCLI用ヘルパー
- */
-if (PHP_SAPI !== 'cli') {
-    http_response_code(404);
-    exit;
+if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
+require_once dirname(__DIR__) . '/app/config/database.php';
+
+function verifyDatabase(PDO $pdo): void {
+    if ($pdo->query('PRAGMA integrity_check')->fetchAll(PDO::FETCH_COLUMN) !== ['ok']) {
+        throw new RuntimeException('SQLiteの整合性チェックに失敗しました。');
+    }
+    if ($pdo->query('PRAGMA foreign_key_check')->fetch() !== false) {
+        throw new RuntimeException('SQLiteの外部キー違反が見つかりました。');
+    }
+    if (!$pdo->query("SELECT 1 FROM sqlite_master WHERE type='table' AND name='restaurants'")->fetchColumn()) {
+        throw new RuntimeException('Allergy Mapの店舗テーブルが見つかりません。');
+    }
 }
 
-function isSqliteDriver(PDO $pdo): bool {
-    return $pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'sqlite';
+/** Reserve a new destination without overwriting an existing file or symlink. */
+function reserveDatabaseFile(string $path): string {
+    if (file_exists($path) || is_link($path)) throw new RuntimeException('出力先は既に存在します。');
+    $path = privateDatabasePath($path);
+    $file = @fopen($path, 'xb');
+    if ($file === false) throw new RuntimeException('SQLiteファイルを新規作成できません。');
+    fclose($file);
+    if (PHP_OS_FAMILY !== 'Windows') chmod($path, 0600);
+    return $path;
 }
 
-function createDatabaseBackup(PDO $pdo, string $prefix, ?array $mysqlTables = null): string {
-    $sqlite = isSqliteDriver($pdo);
+function snapshotDatabase(PDO $pdo, string $destination): string {
+    $destination = reserveDatabaseFile($destination);
+    try {
+        $pdo->exec('VACUUM INTO ' . $pdo->quote($destination));
+        verifyDatabase(openSqliteDatabase($destination, true));
+        return $destination;
+    } catch (Throwable $error) {
+        unlink($destination);
+        throw $error;
+    }
+}
+
+function createDatabaseBackup(PDO $pdo, string $prefix): string {
     $directory = getenv('DB_BACKUP_DIR') ?: dirname(__DIR__) . '/storage/backups';
     if (!is_dir($directory)) {
-        mkdir($directory, 0700, true);
+        // Validate the nearest existing parent before creating any directories.
+        $parent = $directory;
+        while (!is_dir($parent) && dirname($parent) !== $parent) $parent = dirname($parent);
+        assertPrivateDatabasePath(privateDatabasePath($parent));
+        if (!mkdir($directory, 0700, true) && !is_dir($directory)) throw new RuntimeException('バックアップディレクトリを作成できません。');
     }
-    $backup = $directory . '/' . $prefix . '-' . gmdate('Ymd-His') . '-' . bin2hex(random_bytes(3));
-    if ($sqlite) {
-        $pdo->exec('VACUUM INTO ' . $pdo->quote($backup . '.sqlite'));
-    } else {
-        $tables = $mysqlTables ?? $pdo->query('SHOW TABLES')->fetchAll(PDO::FETCH_COLUMN);
-        $data = [];
-        foreach ($tables as $table) {
-            $quoted = '`' . str_replace('`', '``', $table) . '`';
-            $data[$table] = [
-                'schema' => $pdo->query('SHOW CREATE TABLE ' . $quoted)->fetch(PDO::FETCH_NUM)[1],
-                'rows'   => $pdo->query('SELECT * FROM ' . $quoted)->fetchAll(),
-            ];
-        }
-        if (file_put_contents($backup . '.json', json_encode($data, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR)) === false) {
-            throw new RuntimeException('Backup failed');
-        }
-    }
-    return $backup;
+    $name = $prefix . '-' . gmdate('Ymd-His') . '-' . bin2hex(random_bytes(6)) . '.sqlite';
+    return snapshotDatabase($pdo, $directory . DIRECTORY_SEPARATOR . $name);
 }
 
 function getTableColumns(PDO $pdo, string $table): array {
-    if (isSqliteDriver($pdo)) {
-        return array_column($pdo->query("PRAGMA table_info($table)")->fetchAll(), 'name');
-    }
-    return array_column($pdo->query("SHOW COLUMNS FROM $table")->fetchAll(), 'Field');
-}
-
-function getTableIndexes(PDO $pdo, string $table): array {
-    if (isSqliteDriver($pdo)) {
-        return array_column($pdo->query("PRAGMA index_list($table)")->fetchAll(), 'name');
-    }
-    return array_column($pdo->query("SHOW INDEX FROM $table")->fetchAll(), 'Key_name');
+    return $pdo->query('SELECT name FROM pragma_table_info(' . $pdo->quote($table) . ')')->fetchAll(PDO::FETCH_COLUMN);
 }

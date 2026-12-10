@@ -1,0 +1,27 @@
+name: SQLite tests
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  sqlite:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install PHP and PDO SQLite
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y php-cli php-sqlite3
+      - name: Check PHP syntax
+        run: git ls-files -z '*.php' | xargs -0 -n 1 php -l
+      - name: Run SQLite and integration tests
+        run: |
+          php tests/database.php
+          php tests/search.php
+          node tests/official-sources.cjs
+          node tests/locations.cjs

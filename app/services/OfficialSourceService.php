@@ -19,11 +19,8 @@ function currentReviewCondition(PDO $pdo, string $column): string {
     $now = sourceReviewNow();
     $from = $pdo->quote(gmdate('Y-m-d H:i:s', $now - SOURCE_REVIEW_DAYS * 86400));
     $to = $pdo->quote(gmdate('Y-m-d H:i:s', $now));
-    if ($pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'sqlite') {
-        $normalized = "CASE WHEN length($column)=10 THEN $column || ' 00:00:00' ELSE $column END";
-        return "(datetime($column, '+0 seconds') = ($normalized) AND datetime($column, '+0 seconds') BETWEEN $from AND $to)";
-    }
-    return "($column BETWEEN $from AND $to AND DAYOFMONTH($column) BETWEEN 1 AND DAYOFMONTH(LAST_DAY($column)))";
+    $normalized = "CASE WHEN length($column)=10 THEN $column || ' 00:00:00' ELSE $column END";
+    return "(datetime($column, '+0 seconds') = ($normalized) AND datetime($column, '+0 seconds') BETWEEN $from AND $to)";
 }
 
 function verifiedSourceCondition(PDO $pdo): string {
