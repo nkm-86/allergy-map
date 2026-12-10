@@ -1,9 +1,9 @@
 <?php
 if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 require_once dirname(__DIR__,2).'/app/config/database.php';
+require_once dirname(__DIR__).'/helpers.php';
 $pdo=connectDatabase();
 $data=json_decode(file_get_contents(__DIR__.'/restaurant_locations.json'),true,512,JSON_THROW_ON_ERROR);
-$before=$pdo->query('SELECT * FROM restaurants ORDER BY id')->fetchAll();
 foreach ($data['locations'] as $location) {
     $q=$pdo->prepare('SELECT * FROM restaurants WHERE id=?'); $q->execute([$location['id']]); $row=$q->fetch();
     $q->closeCursor();
@@ -11,11 +11,7 @@ foreach ($data['locations'] as $location) {
     if (!is_numeric($location['latitude']) || !is_numeric($location['longitude']) || abs($location['latitude'])>90 || abs($location['longitude'])>180) throw new RuntimeException('Invalid coordinates');
     if (($row['latitude']===null) !== ($row['longitude']===null)) throw new RuntimeException('Partial coordinate; manual review needed: '.$row['id']);
 }
-$dir=getenv('DB_BACKUP_DIR') ?: dirname(__DIR__,2).'/storage/backups';
-if (!is_dir($dir)) mkdir($dir,0700,true);
-$backup=$dir.'/before-locations-'.gmdate('YmdHis').'-'.bin2hex(random_bytes(3));
-if ($pdo->getAttribute(PDO::ATTR_DRIVER_NAME)==='sqlite') $pdo->exec('VACUUM INTO '.$pdo->quote($backup.'.sqlite'));
-elseif (file_put_contents($backup.'.json',json_encode($before,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE))===false) throw new RuntimeException('Backup failed');
+$backup=createDatabaseBackup($pdo, 'before-locations');
 $pdo->beginTransaction();
 try {
     $count=0;

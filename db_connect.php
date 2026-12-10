@@ -6,7 +6,7 @@
 require_once __DIR__ . "/app/config/database.php";
 require_once __DIR__ . "/app/services/RestaurantSearchService.php";
 
-// DB接続（環境変数 DB_DRIVER=sqlite または mysql に従う）
+// SQLite接続と検索用マスタを準備する。
 try {
     $pdo = connectDatabase();
     // DBで登録済みの品目だけを共通マスタの名称・順序で表示する。

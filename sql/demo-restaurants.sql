@@ -1,0 +1,133 @@
+-- Optional public demo data, with stable restaurant IDs.
+INSERT INTO restaurants (
+    id,
+    name,
+    genre_code,
+    genre,
+    address,
+    image_path,
+    allergy_tags,
+    allergy_codes,
+    information_status,
+    source_url
+) VALUES
+(
+    1,
+    'スシロー 梅田茶屋町店',
+    'japanese',
+    '和食・回転寿司',
+    '大阪府大阪市北区茶屋町2-16 イースクエア茶屋町6階',
+    'img/SUSHIRO.jpeg',
+    '',
+    'egg,milk,wheat',
+    '情報提供元：公式HP(2026年11月時点)',
+    'https://www.akindo-sushiro.co.jp/allergy/'
+),
+(
+    2,
+    'びっくりドンキー 梅田東店',
+    'western',
+    '洋食・ハンバーグ',
+    '大阪府大阪市北区堂山町1-5 三共梅田ビル2F',
+    'img/BikkuriDonki.jpg',
+    '',
+    'egg,milk,wheat',
+    '情報提供元：公式HP(2026年11月時点)',
+    'https://www.bikkuri-donkey.com/allergy/'
+),
+(
+    3,
+    '吉野家 新梅田食堂街店',
+    'japanese',
+    '和食・牛丼',
+    '大阪府大阪市北区角田町9-17',
+    'img/Yoshinoya.png',
+    '',
+    '',
+    '情報提供元：公式HP(2026年11月時点)',
+    'https://www.yoshinoya.com/Menu/allergy/'
+),
+(
+    4,
+    'スープストック東京 ルクア大阪店',
+    'cafe',
+    'カフェ・スープ',
+    '大阪府大阪市北区梅田3-1-3 ルクア大阪内B1F',
+    'img/Supustock.jpg',
+    '',
+    '',
+    '情報提供元：公式HP(2026年11月時点)',
+    'https://www.soup-stock-tokyo.com/allergy/'
+),
+(
+    5,
+    'コスメキッチンアダプテーション',
+    'cafe',
+    'カフェ・レストラン',
+    '大阪府大阪市北区梅田1-13-13 阪神百貨店3F',
+    'img/KosmeKitchen.jpg',
+    '',
+    '',
+    '情報提供元：公式HP',
+    'https://ck-adaptation.com/'
+),
+(
+    6,
+    'アノサキコノサキ',
+    'cafe',
+    'カフェ・ランチ',
+    '大阪府大阪市北区中崎西1丁目2-5 エスパシオン中崎 1階',
+    'img/AnosakiKonosaki.jpg',
+    '',
+    'egg,milk,wheat',
+    '情報提供元：公式HP(2026年11月時点)',
+    'https://anosakikonosaki.com/'
+),
+(
+    7,
+    'お野菜ガーデンTIERRA',
+    'western',
+    '洋食・レストラン',
+    '大阪府大阪市北区角田町8-7 阪急うめだ本店13F',
+    'img/TIERRA.png',
+    '',
+    'egg,milk',
+    '情報提供元：まいどOSAKA MAP（2025年3月時点）／店舗確認',
+    'https://www.hankyu-dept.co.jp/honten/restaurantguide/'
+),
+(
+    8,
+    'ラーメン横綱（梅田阪急三番街）',
+    'chinese',
+    '中華・ラーメン',
+    '大阪府大阪市北区芝田1-1-3 梅田阪急三番街B2F',
+    'img/YOKOZUNA.png',
+    '',
+    'egg,milk',
+    '情報提供元：公式HP(2026年11月時点)',
+    'https://www.4527.com/menu/allergy.html'
+),
+(
+    9,
+    '鼎泰豊（ディンタイフォン）ルクア大阪店',
+    'chinese',
+    '中華・点心',
+    '大阪府大阪市北区梅田3丁目1-3 ルクア大阪 10F',
+    'img/Dlintaru.jpg',
+    '',
+    'egg,milk',
+    '情報提供元：公式HP(2026年11月時点)',
+    'https://d.rt-c.co.jp/allergy/'
+),
+(
+    10,
+    'ユンユン ルクア大阪店（YUNYUN）',
+    'chinese',
+    '中華料理・飲茶・点心',
+    '大阪府大阪市北区梅田3-1-3 ルクアイーレ B2F キッチン&マーケット内',
+    'img/YUNYUN.jpg',
+    '',
+    'egg,wheat',
+    '情報提供元：公式HP(2026年11月時点)／体験情報',
+    'https://www.k-yunyun.jp/wp-content/uploads/pdf/menu_lucua.pdf'
+);
