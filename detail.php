@@ -16,6 +16,8 @@ if ($id > 0) {
     $restaurant = $stmt->fetch();
 }
 
+if (!$restaurant) http_response_code(404);
+
 // 関連店舗（同じジャンルを優先し、現在の店舗以外を最大3件取得）
 $related_restaurants = [];
 if ($restaurant) {
@@ -68,7 +70,7 @@ if ($restaurant) {
             $sources_stmt = $pdo->prepare('SELECT * FROM allergy_sources WHERE restaurant_id=? ORDER BY id');
             $sources_stmt->execute([$rid]);
             $sources = $sources_stmt->fetchAll();
-            $tags = resolveOfficialTagFromStates(array_column($sources, 'verification_status'));
+            $tags = resolveOfficialTagFromStates(array_map('effectiveSourceState', $sources));
             $supported_codes = publishedCodes($pdo, $rid);
             $coverage = allergenCoverage($pdo, $rid);
             $allergenTags = allergenDisplayTags($pdo, $rid);
@@ -297,7 +299,8 @@ if ($restaurant) {
 <?php if (!$sources): ?><p>公式アレルギー情報を確認中</p><?php endif; ?>
 <?php foreach ($sources as $source): ?>
 <div class="allergy-note-box official-source"><strong><?= htmlspecialchars($source['title'], ENT_QUOTES, 'UTF-8') ?></strong><p>情報形式：<?= ['web'=>'Web','pdf'=>'PDF','other'=>'その他'][$source['source_type']] ?? 'その他' ?></p>
-<p>確認状態：<?= ['verified'=>'公式情報を確認済み','pending'=>'情報の確認待ち','invalid'=>'リンクまたは情報に問題あり'][$source['verification_status']] ?? '未確認' ?> ／ 最終確認：<?= htmlspecialchars($source['checked_at'] ?? '未確認', ENT_QUOTES, 'UTF-8') ?><?php if (isSourceStale($source['checked_at'] ?? null)): ?>（最終確認から1年以上経過）<?php endif; ?></p>
+<p>確認状態：<?= ['verified'=>'公式情報を確認済み','pending'=>'情報の確認待ち','invalid'=>'リンクまたは情報に問題あり','stale'=>'再確認が必要'][effectiveSourceState($source)] ?? '未確認' ?> ／ 最終確認：<?= htmlspecialchars($source['checked_at'] ?? '未確認', ENT_QUOTES, 'UTF-8') ?><?php if (effectiveSourceState($source) === 'stale'): ?>（確認日時が無効または再確認期限を超過）<?php endif; ?></p>
+<p>適用範囲：個別店舗・メニューへの適用は公式資料と店舗でご確認ください。</p>
 <?php if ($source['verification_status'] !== 'invalid' && validSourceUrl((string)$source['source_url'])): ?><a class="source-url-link" href="<?= htmlspecialchars($source['source_url'], ENT_QUOTES, 'UTF-8') ?>" target="_blank" rel="noopener noreferrer"><?= htmlspecialchars($source['source_url'], ENT_QUOTES, 'UTF-8') ?></a><?php endif; ?>
 </div><?php endforeach; ?></section>
 <!-- 戻るボタン -->
