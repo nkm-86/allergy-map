@@ -7,6 +7,7 @@
         <div class="allergy-information-rules">
             <h3>加工食品のアレルギー表示</h3>
             <p>対象は全<?= count($allergenMaster) ?>品目です。容器包装された加工食品では、特定原材料は表示が義務付けられ、特定原材料に準ずるものは表示が推奨されています。飲食店で提供する料理には、この表示義務はありません。外食時は、原材料や調理時の混入について店舗に直接ご確認ください。</p>
+            <p class="allergy-conveyor-note">トップページのコンベアは、登録済みのアレルゲン情報を紹介する演出です。実際の食品の検査や、安全性の判定は行いません。</p>
             <dl class="allergy-category-counts">
                 <?php foreach ($allergenCategories as $key => $category): ?>
                     <div>
