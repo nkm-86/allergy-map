@@ -15,7 +15,7 @@ $conveyorItems = array_map(static fn(array $item): array => [
             <p class="reading-kind"></p>
             <p class="reading-foods"></p>
             <?php if (empty($isConveyorPreview)): ?>
-                <a class="conveyor-reading-link" href="#allergy-information">この品目の情報を見る <?= appIcon('arrow-right') ?></a>
+                <a class="conveyor-reading-link" href="allergy-information.php">この品目の情報を見る <?= appIcon('arrow-right') ?></a>
             <?php endif; ?>
         </div>
         <p class="conveyor-explanation">登録済みのアレルゲン情報を紹介する演出です。実際の食品の検査や、安全性の判定は行いません。</p>

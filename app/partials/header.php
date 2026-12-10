@@ -1,6 +1,7 @@
 <?php require_once __DIR__ . '/site-navigation.php'; ?>
 <a class="skip-link" href="#main-content">メインコンテンツへ移動</a>
 <header class="site-header" data-site-page="<?= $sitePage ?>">
+    <?php siteChromePattern(); ?>
     <div class="site-header-inner">
         <?php siteBrand(); ?>
         <div class="site-header-actions">
@@ -16,11 +17,13 @@
 </header>
 
 <nav class="site-bottom-nav" aria-label="モバイルナビゲーション">
+    <?php siteChromePattern(); ?>
     <?php siteNavigationLinks($sitePage, 'bottom'); ?>
 </nav>
 
 <dialog id="site-menu" class="site-drawer" aria-labelledby="site-menu-title">
     <div class="site-drawer-panel">
+        <?php siteChromePattern(); ?>
         <div class="site-drawer-heading">
             <h2 id="site-menu-title">Allergy Map</h2>
             <button type="button" class="site-menu-button" aria-label="メニューを閉じる" autofocus>

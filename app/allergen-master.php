@@ -47,12 +47,16 @@ $allergenRows = [
 
 $allergenMaster = [];
 $allergenGroups = array_fill_keys(array_keys($allergenCategories), []);
-foreach ($allergenRows as [$code, $name, $category, $icon, $description, $foods, $since, $until]) {
+// The original store-coverage icons carry the detail page's status colors.
+$legacyCoverageCodes = ['egg', 'milk', 'wheat', 'peanut', 'shrimp', 'crab', 'buckwheat', 'walnut'];
+foreach ($allergenRows as $order => [$code, $name, $category, $icon, $description, $foods, $since, $until]) {
     $item = [
         'code' => $code,
         'name' => $name,
         'category' => $category,
         'icon' => $icon,
+        'coverage_icon' => in_array($code, $legacyCoverageCodes, true) ? "img/icons/$code.svg" : $icon,
+        'sort_order' => $order,
         'description' => $description,
         'foods' => $foods,
         'effective_from' => $since,

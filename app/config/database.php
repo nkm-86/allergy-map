@@ -10,5 +10,7 @@ function connectDatabase(): PDO {
         return $pdo;
     }
     if ($driver !== 'mysql') throw new RuntimeException('DB_DRIVER must be sqlite or mysql');
-    return new PDO('mysql:host=' . (getenv('DB_HOST') ?: 'localhost') . ';dbname=' . (getenv('DB_NAME') ?: 'allergy_map') . ';charset=utf8mb4', getenv('DB_USER') ?: '', getenv('DB_PASSWORD') ?: '', $options + [PDO::ATTR_EMULATE_PREPARES => false]);
+    $pdo = new PDO('mysql:host=' . (getenv('DB_HOST') ?: 'localhost') . ';dbname=' . (getenv('DB_NAME') ?: 'allergy_map') . ';charset=utf8mb4', getenv('DB_USER') ?: '', getenv('DB_PASSWORD') ?: '', $options + [PDO::ATTR_EMULATE_PREPARES => false]);
+    $pdo->exec("SET time_zone = '+00:00'");
+    return $pdo;
 }

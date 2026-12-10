@@ -2,6 +2,7 @@
 // Explicit CLI migration; never run DDL or data migration from page requests.
 if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 require_once dirname(__DIR__, 2) . '/app/config/database.php';
+require_once dirname(__DIR__, 2) . '/app/allergen-master.php';
 require_once dirname(__DIR__) . '/helpers.php';
 $pdo = connectDatabase();
 $sqlite = isSqliteDriver($pdo);
@@ -33,10 +34,12 @@ foreach ([['restaurants','idx_location','prefecture_code,city'],['restaurants','
 }
 $pdo->beginTransaction();
 try {
-    $master = ['egg'=>'卵','milk'=>'乳','wheat'=>'小麦','peanut'=>'落花生','shrimp'=>'えび','crab'=>'かに','buckwheat'=>'そば','walnut'=>'くるみ'];
     $fromDual = $sqlite ? '' : ' FROM DUAL';
     $insert = $pdo->prepare("INSERT INTO allergens(code,name_ja,sort_order) SELECT ?,?,?{$fromDual} WHERE NOT EXISTS (SELECT 1 FROM allergens WHERE code=?)");
-    foreach (array_keys($master) as $order => $code) $insert->execute([$code,$master[$code],$order,$code]);
+    foreach ($legacyCoverageCodes as $code) {
+        $item = $allergenMaster[$code];
+        $insert->execute([$code, $item['name'], $item['sort_order'], $code]);
+    }
     $source = $pdo->prepare("INSERT INTO allergy_sources(restaurant_id,source_url,source_type,title) SELECT ?,?,?,?{$fromDual} WHERE NOT EXISTS (SELECT 1 FROM allergy_sources WHERE restaurant_id=? AND source_url=?)");
     foreach ($original as $row) {
         if (str_starts_with($row['address'], '大阪府')) $pdo->prepare("UPDATE restaurants SET prefecture_code=COALESCE(prefecture_code,'27'),city=COALESCE(city,'大阪市北区') WHERE id=?")->execute([$row['id']]);

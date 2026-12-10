@@ -1,8 +1,7 @@
 <section class="allergy-information" id="allergy-information" aria-labelledby="allergy-information-title">
     <div class="allergy-information-inner">
         <header class="allergy-information-intro">
-            <h2 id="allergy-information-title">見た目ではわからないからこそ、<br>食べる前に確かめる。</h2>
-            <p>飲食店の公式アレルギー情報を確認して、もっと食事を楽しもう。</p>
+            <h1 id="allergy-information-title">アレルギー表示について</h1>
         </header>
 
         <div class="allergy-information-rules">
@@ -25,18 +24,25 @@
                         <button type="button" data-allergy-category="<?= $key ?>"><?= $category['label'] ?></button>
                     <?php endforeach; ?>
                 </div>
+                <div class="allergy-list-heading">
+                    <h2>品目一覧</h2>
+                    <a href="#allergy-item-details">選択した品目の詳細へ</a>
+                </div>
                 <?php foreach ($allergenGroups as $key => $items): ?>
                     <div class="allergy-item-buttons" data-allergy-list="<?= $key ?>"
                         role="group" aria-label="<?= $allergenCategories[$key]['name'] ?>の品目" hidden>
                         <?php foreach ($items as $item): ?>
                             <button type="button" data-allergy-item="<?= $item['code'] ?>"
-                                aria-controls="allergen-<?= $item['code'] ?>"><?= $item['name'] ?></button>
+                                aria-controls="allergen-<?= $item['code'] ?>">
+                                <?php if ($key === 'required'): ?><img src="<?= $item['icon'] ?>" width="22" height="22" alt=""><?php endif; ?>
+                                <span><?= $item['name'] ?></span>
+                            </button>
                         <?php endforeach; ?>
                     </div>
                 <?php endforeach; ?>
             </div>
 
-            <details class="allergy-directory">
+            <details class="allergy-directory" id="allergy-item-details" open>
                 <summary>全品目の説明と食品例を見る</summary>
                 <div class="allergy-item-panels" aria-live="polite">
                     <?php foreach ($allergenMaster as $item): ?>

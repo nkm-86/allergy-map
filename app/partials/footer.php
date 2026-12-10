@@ -1,5 +1,6 @@
 <?php require_once __DIR__ . '/site-navigation.php'; ?>
 <footer class="site-footer">
+    <?php siteChromePattern(); ?>
     <div class="site-footer-inner">
         <div class="site-footer-content">
             <div>

@@ -13,7 +13,7 @@ function isSqliteDriver(PDO $pdo): bool {
 
 function createDatabaseBackup(PDO $pdo, string $prefix, ?array $mysqlTables = null): string {
     $sqlite = isSqliteDriver($pdo);
-    $directory = dirname(__DIR__) . '/storage/backups';
+    $directory = getenv('DB_BACKUP_DIR') ?: dirname(__DIR__) . '/storage/backups';
     if (!is_dir($directory)) {
         mkdir($directory, 0700, true);
     }

@@ -11,7 +11,7 @@ foreach ($data['locations'] as $location) {
     if (!is_numeric($location['latitude']) || !is_numeric($location['longitude']) || abs($location['latitude'])>90 || abs($location['longitude'])>180) throw new RuntimeException('Invalid coordinates');
     if (($row['latitude']===null) !== ($row['longitude']===null)) throw new RuntimeException('Partial coordinate; manual review needed: '.$row['id']);
 }
-$dir=dirname(__DIR__,2).'/storage/backups';
+$dir=getenv('DB_BACKUP_DIR') ?: dirname(__DIR__,2).'/storage/backups';
 if (!is_dir($dir)) mkdir($dir,0700,true);
 $backup=$dir.'/before-locations-'.gmdate('YmdHis').'-'.bin2hex(random_bytes(3));
 if ($pdo->getAttribute(PDO::ATTR_DRIVER_NAME)==='sqlite') $pdo->exec('VACUUM INTO '.$pdo->quote($backup.'.sqlite'));

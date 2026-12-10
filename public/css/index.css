@@ -1,0 +1,140 @@
+/* =========================
+   店舗一覧
+========================= */
+
+.restaurant-section {
+    max-width: 1100px;
+    margin: 60px auto;
+    padding: 0 20px;
+}
+
+.section-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 25px;
+}
+
+.section-heading h2 {
+    font-size: 25px;
+    color: var(--site-ink);
+}
+
+.section-heading a {
+    color: var(--site-muted);
+    text-decoration: none;
+    font-size: 15px;
+}
+
+.section-heading a:hover {
+    text-decoration: underline;
+}
+
+
+/* 店舗カード：構造はindex.php、見た目はこのブロックで管理 */
+.restaurant-list {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 24px;
+}
+.restaurant-card {
+    min-width: 0;
+    background: var(--site-white);
+    border: 1px solid var(--site-line);
+    border-radius: 12px;
+}
+.restaurant-card-link {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    color: inherit;
+    text-decoration: none;
+    border-radius: inherit;
+    overflow: hidden;
+}
+.restaurant-card-link:focus-visible { outline: 3px solid var(--site-ink); outline-offset: 4px; }
+.restaurant-image {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    background: var(--site-surface);
+    border-bottom: 1px solid var(--site-line);
+}
+.restaurant-image img {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    padding: 24px 36px;
+    object-fit: contain;
+    background: var(--site-surface);
+}
+.restaurant-image img[hidden] { display: none; }
+.restaurant-info { display: flex; flex-direction: column; flex: 1; padding: 20px; }
+.restaurant-info h3 { margin: 0 0 8px; font-size: 18px; font-weight: 600; line-height: 1.65; color: var(--site-ink); overflow-wrap: anywhere; }
+.restaurant-genre { margin: 0 0 6px; color: var(--site-muted); font-size: 14px; line-height: 1.7; }
+.restaurant-area { display: flex; align-items: center; gap: 5px; margin: 0 0 16px; color: var(--site-muted); font-size: 14px; line-height: 1.7; }
+.restaurant-status { display: flex; align-items: center; gap: 6px; margin-top: auto; padding-top: 14px; border-top: 1px solid var(--site-line); color: #666; font-size: 14px; line-height: 1.7; }
+.restaurant-status.is-verified { color: #111; }
+.restaurant-status .ui-icon { width: 14px; height: 14px; }
+.restaurant-allergen-tags { margin-top: 8px; padding: 6px 10px; border-radius: 6px; background: var(--site-surface); color: var(--site-ink); font-size: 14px; line-height: 1.6; }
+.notice-section h2 { color: var(--site-muted); }
+.restaurant-list > p { grid-column: 1 / -1; }
+
+/* =========================
+   注意事項
+========================= */
+
+.notice-section {
+    max-width: 1000px;
+    margin: 60px auto;
+    padding: 30px;
+    background-color: var(--site-surface);
+    border-radius: 10px;
+}
+
+.notice-section h2 {
+    font-size: 20px;
+    color: var(--site-muted);
+    margin-bottom: 15px;
+}
+
+.notice-section p {
+    font-size: 15px;
+    line-height: 1.8;
+    color: var(--site-muted);
+    margin-bottom: 5px;
+}
+
+
+/* =========================
+   スマホ対応
+========================= */
+
+@media screen and (max-width: 768px) {
+
+    .restaurant-section {
+        margin: 40px auto;
+    }
+
+    .restaurant-list {
+        grid-template-columns: 1fr;
+        gap: 20px;
+    }
+
+
+
+    .section-heading h2 {
+        font-size: 21px;
+    }
+
+    .notice-section {
+        margin: 40px 15px;
+        padding: 20px;
+    }
+
+}
+@media screen and (min-width: 769px) and (max-width: 1000px) {
+    .restaurant-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

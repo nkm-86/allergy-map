@@ -1,4 +1,8 @@
 <?php
+require_once __DIR__ . '/AllergenService.php';
+require_once __DIR__ . '/RestaurantService.php';
+require_once __DIR__ . '/../config/search-options.php';
+
 /**
  * 飲食店検索・アレルギー表示タグ生成の共通サービス
  *
@@ -17,7 +21,7 @@ function requestText(array $input, string $key): string {
 }
 
 /** 配列パラメータから空文字を除いた一意な文字列リストを上限付きで取得する */
-function sanitizeCodeList($value, ?array $allowedCodes = null, int $maxItems = 20): array {
+function sanitizeCodeList($value, ?array $allowedCodes = null, int $maxItems = 32): array {
     if (!is_array($value)) {
         return [];
     }
@@ -43,23 +47,58 @@ function sanitizeCodeList($value, ?array $allowedCodes = null, int $maxItems = 2
     return $clean;
 }
 
-/** 許可されたアレルゲンコード一覧をDBから取得する */
-function allowedAllergenCodes(PDO $pdo): array {
-    return $pdo->query('SELECT code FROM allergens')->fetchAll(PDO::FETCH_COLUMN);
+/** 検索条件の誤った緩和を防ぐ。一覧・地図・サービスで共有する。 */
+function searchValidationErrors(PDO $pdo, array $input): array {
+    $errors = [];
+    foreach (['keyword', 'genre', 'prefecture', 'official'] as $key) {
+        if (array_key_exists($key, $input) && (!is_string($input[$key]) || strlen($input[$key]) > 512)) {
+            $errors[] = '検索条件の形式または文字数が正しくありません。';
+            break;
+        }
+    }
+    foreach (['genre' => restaurantGenres(), 'prefecture' => restaurantPrefectures()] as $key => $options) {
+        $value = requestText($input, $key);
+        if ($value !== '' && !array_key_exists($value, $options)) {
+            $errors[] = '未対応のジャンルまたは都道府県が指定されています。';
+        }
+    }
+    if (isset($input['official']) && is_string($input['official'])
+        && !in_array(trim($input['official']), ['', '0', '1'], true)) {
+        $errors[] = '公式情報の検索条件が正しくありません。';
+    }
+    if (array_key_exists('free_allergies', $input)) {
+        $errors[] = '不使用メニュー検索は現在停止しています。同じ料理で複数品目が不使用かは判定できません。';
+    }
+    if (array_key_exists('allergies', $input)) {
+        $items = $input['allergies'];
+        if (!is_array($items) || $items !== array_values($items) || count($items) > 32) {
+            $errors[] = 'アレルゲン検索条件の形式または件数が正しくありません。';
+        } else {
+            $allowed = allowedAllergenCodes($pdo);
+            foreach ($items as $code) {
+                if (!is_string($code) || !in_array($code, $allowed, true)) {
+                    $errors[] = '未対応または不正なアレルゲンが指定されています。条件を確認してください。';
+                    break;
+                }
+            }
+        }
+    }
+    return $errors;
 }
 
 /**
  * 店舗一覧・地図ページ共通の検索処理
  */
-function searchRestaurants(PDO $pdo, array $input, ?int $limit = null, int $offset = 0): array {
-    $sql = 'SELECT r.* FROM restaurants r WHERE 1=1';
+function buildRestaurantSearchQuery(PDO $pdo, array $input): array {
+    $sql = ' FROM restaurants r WHERE 1=1';
     $params = [];
 
     $keyword = requestText($input, 'keyword');
     if ($keyword !== '') {
-        $sql .= ' AND (r.name LIKE ? OR r.address LIKE ?)';
-        $params[] = "%$keyword%";
-        $params[] = "%$keyword%";
+        $sql .= " AND (r.name LIKE ? ESCAPE '!' OR r.address LIKE ? ESCAPE '!')";
+        $pattern = '%' . strtr($keyword, ['!' => '!!', '%' => '!%', '_' => '!_']) . '%';
+        $params[] = $pattern;
+        $params[] = $pattern;
     }
 
     foreach (['genre' => 'genre_code', 'prefecture' => 'prefecture_code'] as $key => $column) {
@@ -71,29 +110,30 @@ function searchRestaurants(PDO $pdo, array $input, ?int $limit = null, int $offs
 
     // 公式情報源が1件以上「確認済み(verified)」の店舗に絞り込む
     if (requestText($input, 'official') === '1') {
-        $sql .= " AND EXISTS (SELECT 1 FROM allergy_sources s WHERE s.restaurant_id=r.id AND s.verification_status='verified')";
+        $sql .= " AND EXISTS (SELECT 1 FROM allergy_sources s WHERE s.restaurant_id=r.id AND " . verifiedSourceCondition($pdo) . ")";
     }
 
-    $validCodes = null;
-    $hasAllergies = isset($input['allergies']) && is_array($input['allergies']) && $input['allergies'] !== [];
-    $hasFreeAllergies = isset($input['free_allergies']) && is_array($input['free_allergies']) && $input['free_allergies'] !== [];
-    if ($hasAllergies || $hasFreeAllergies) {
-        $validCodes = allowedAllergenCodes($pdo);
-    }
-
-    // 品目別の公式記載あり（published）で絞り込む（確認日時 checked_at が入っているデータのみ有効）
-    foreach (sanitizeCodeList($input['allergies'] ?? [], $validCodes) as $code) {
-        $sql .= " AND EXISTS (SELECT 1 FROM allergy_sources s JOIN source_allergens sa ON sa.source_id=s.id WHERE s.restaurant_id=r.id AND s.verification_status='verified' AND s.checked_at IS NOT NULL AND sa.allergen_code=? AND sa.coverage_status='published' AND sa.checked_at IS NOT NULL)";
+    // 指定した全品目について公式資料の記載を探す。不使用検索ではない。
+    foreach (array_unique($input['allergies'] ?? []) as $code) {
+        $sql .= " AND EXISTS (SELECT 1 FROM allergy_sources s JOIN source_allergens sa ON sa.source_id=s.id WHERE s.restaurant_id=r.id AND " . verifiedSourceCondition($pdo) . " AND sa.allergen_code=? AND sa.coverage_status='published' AND " . currentReviewCondition($pdo, 'sa.checked_at') . ")";
         $params[] = $code;
     }
 
-    // 品目別の不使用メニューあり（coverage_status='published' かつ free_menu_status='available'）で絞り込む
-    foreach (sanitizeCodeList($input['free_allergies'] ?? [], $validCodes) as $code) {
-        $sql .= " AND EXISTS (SELECT 1 FROM allergy_sources s JOIN source_allergens sa ON sa.source_id=s.id WHERE s.restaurant_id=r.id AND s.verification_status='verified' AND s.checked_at IS NOT NULL AND sa.allergen_code=? AND sa.coverage_status='published' AND sa.free_menu_status='available' AND sa.checked_at IS NOT NULL)";
-        $params[] = $code;
-    }
+    return [$sql, $params];
+}
 
-    $sql .= ' ORDER BY r.id';
+function countRestaurants(PDO $pdo, array $input): int {
+    if (searchValidationErrors($pdo, $input)) return 0;
+    [$where, $params] = buildRestaurantSearchQuery($pdo, $input);
+    $stmt = $pdo->prepare('SELECT COUNT(*)' . $where);
+    $stmt->execute($params);
+    return (int)$stmt->fetchColumn();
+}
+
+function searchRestaurants(PDO $pdo, array $input, ?int $limit = null, int $offset = 0): array {
+    if (searchValidationErrors($pdo, $input)) return [];
+    [$where, $params] = buildRestaurantSearchQuery($pdo, $input);
+    $sql = 'SELECT r.*' . $where . ' ORDER BY r.id';
     if ($limit !== null && $limit > 0) {
         $sql .= ' LIMIT ' . (int)$limit . ' OFFSET ' . max(0, (int)$offset);
     }
@@ -101,149 +141,6 @@ function searchRestaurants(PDO $pdo, array $input, ?int $limit = null, int $offs
     $stmt = $pdo->prepare($sql);
     $stmt->execute($params);
     return $stmt->fetchAll();
-}
-
-/** 公式情報源に「掲載あり(published)」と確認済みの品目コード一覧を返す */
-function publishedCodes(PDO $pdo, int $id): array {
-    $q = $pdo->prepare("SELECT DISTINCT sa.allergen_code FROM allergy_sources s JOIN source_allergens sa ON s.id=sa.source_id WHERE s.restaurant_id=? AND s.verification_status='verified' AND s.checked_at IS NOT NULL AND sa.coverage_status='published' AND sa.checked_at IS NOT NULL");
-    $q->execute([$id]);
-    return $q->fetchAll(PDO::FETCH_COLUMN);
-}
-
-/** http / https の安全なURLかどうかを検証する */
-function validSourceUrl(string $url): bool {
-    return filter_var($url, FILTER_VALIDATE_URL) !== false
-        && in_array(strtolower((string)parse_url($url, PHP_URL_SCHEME)), ['http', 'https'], true);
-}
-
-/** 確認日時が一定日数（デフォルト365日）を超過しているか判定する */
-function isSourceStale(?string $checkedAt, int $maxDays = 365): bool {
-    if ($checkedAt === null || trim($checkedAt) === '') {
-        return false;
-    }
-    $ts = strtotime($checkedAt);
-    if ($ts === false) {
-        return false;
-    }
-    return (time() - $ts) > ($maxDays * 86400);
-}
-
-/** 店舗の確認状態配列から表示用ラベルを決定する */
-function resolveOfficialTagFromStates(array $states): array {
-    if (in_array('verified', $states, true)) {
-        return ['公式情報確認済み'];
-    }
-    if (in_array('pending', $states, true)) {
-        return ['公式情報確認待ち'];
-    }
-    return [$states ? '公式情報に問題あり' : '公式情報未登録'];
-}
-
-/** 店舗の公式情報源の確認状態を日本語ラベルに変換して返す */
-function officialTags(PDO $pdo, int $id): array {
-    $q = $pdo->prepare('SELECT verification_status FROM allergy_sources WHERE restaurant_id=?');
-    $q->execute([$id]);
-    return resolveOfficialTagFromStates($q->fetchAll(PDO::FETCH_COLUMN));
-}
-
-/** 複数店舗の公式情報確認状態を一括取得する（N+1防止） */
-function officialTagsByRestaurantIds(PDO $pdo, array $ids): array {
-    $ids = array_values(array_unique(array_map('intval', $ids)));
-    if (!$ids) {
-        return [];
-    }
-    $placeholders = implode(',', array_fill(0, count($ids), '?'));
-    $q = $pdo->prepare("SELECT restaurant_id, verification_status FROM allergy_sources WHERE restaurant_id IN ($placeholders)");
-    $q->execute($ids);
-    $grouped = [];
-    foreach ($ids as $id) {
-        $grouped[$id] = [];
-    }
-    foreach ($q->fetchAll() as $row) {
-        $grouped[(int)$row['restaurant_id']][] = $row['verification_status'];
-    }
-    $result = [];
-    foreach ($grouped as $id => $states) {
-        $result[$id] = resolveOfficialTagFromStates($states);
-    }
-    return $result;
-}
-
-/** 店舗ごとの品目別掲載状況（allergen_code => coverage_status）を返す（詳細画面のアイコン表示用） */
-function allergenCoverage(PDO $pdo, int $id): array {
-    $q = $pdo->prepare("SELECT sa.allergen_code,sa.coverage_status FROM allergy_sources s JOIN source_allergens sa ON s.id=sa.source_id WHERE s.restaurant_id=? AND s.verification_status='verified' AND s.checked_at IS NOT NULL AND sa.checked_at IS NOT NULL");
-    $q->execute([$id]);
-    $states = [];
-    foreach ($q->fetchAll() as $row) {
-        $code = $row['allergen_code'];
-        $status = $row['coverage_status'];
-        if ($status === 'published' || (!isset($states[$code]) && $status === 'not_applicable')) {
-            $states[$code] = $status;
-        }
-    }
-    return $states;
-}
-
-/** 不使用メニューあり（coverage_status='published' かつ free_menu_status='available'）と確認済みの品目コード一覧をマスタ順で返す */
-function freeMenuCodes(PDO $pdo, int $id): array {
-    $q = $pdo->prepare("SELECT DISTINCT sa.allergen_code FROM allergy_sources s JOIN source_allergens sa ON s.id=sa.source_id JOIN allergens a ON a.code=sa.allergen_code WHERE s.restaurant_id=? AND s.verification_status='verified' AND s.checked_at IS NOT NULL AND sa.coverage_status='published' AND sa.free_menu_status='available' AND sa.checked_at IS NOT NULL ORDER BY a.sort_order");
-    $q->execute([$id]);
-    return $q->fetchAll(PDO::FETCH_COLUMN);
-}
-
-/** 行データから品目別表示タグを構築する共通ロジック */
-function buildAllergenDisplayTags(array $rows): array {
-    $byCode = [];
-    foreach ($rows as $row) {
-        $code = $row['code'];
-        if ($row['coverage_status'] === 'published' && $row['free_menu_status'] === 'available') {
-            $byCode[$code] = $row['name_ja'] . '不使用あり';
-        } elseif (!isset($byCode[$code]) && $row['coverage_status'] === 'published') {
-            $byCode[$code] = $row['name_ja'] . 'の情報あり';
-        }
-    }
-    return array_values($byCode);
-}
-
-/**
- * DBの品目コード（egg, milk 等）とステータスから画面表示用タグを自動生成する
- */
-function allergenDisplayTags(PDO $pdo, int $id): array {
-    $q = $pdo->prepare("SELECT a.code, a.name_ja, sa.free_menu_status, sa.coverage_status FROM allergy_sources s JOIN source_allergens sa ON s.id=sa.source_id JOIN allergens a ON a.code=sa.allergen_code WHERE s.restaurant_id=? AND s.verification_status='verified' AND s.checked_at IS NOT NULL AND sa.checked_at IS NOT NULL ORDER BY a.sort_order");
-    $q->execute([$id]);
-    return buildAllergenDisplayTags($q->fetchAll());
-}
-
-/** 複数店舗のアレルゲン表示タグを一括取得する（N+1防止） */
-function allergenDisplayTagsByRestaurantIds(PDO $pdo, array $ids): array {
-    $ids = array_values(array_unique(array_map('intval', $ids)));
-    if (!$ids) {
-        return [];
-    }
-    $placeholders = implode(',', array_fill(0, count($ids), '?'));
-    $q = $pdo->prepare("SELECT s.restaurant_id, a.code, a.name_ja, sa.free_menu_status, sa.coverage_status FROM allergy_sources s JOIN source_allergens sa ON s.id=sa.source_id JOIN allergens a ON a.code=sa.allergen_code WHERE s.restaurant_id IN ($placeholders) AND s.verification_status='verified' AND s.checked_at IS NOT NULL AND sa.checked_at IS NOT NULL ORDER BY a.sort_order");
-    $q->execute($ids);
-    $grouped = [];
-    foreach ($ids as $id) {
-        $grouped[$id] = [];
-    }
-    foreach ($q->fetchAll() as $row) {
-        $grouped[(int)$row['restaurant_id']][] = $row;
-    }
-    $result = [];
-    foreach ($grouped as $id => $rows) {
-        $result[$id] = buildAllergenDisplayTags($rows);
-    }
-    return $result;
-}
-
-/** 店舗画像パスを正規化し、実在するファイルのみ返す */
-function resolveRestaurantImage(?string $imagePath, string $baseDir): ?string {
-    $normalized = str_replace('\\', '/', trim((string)($imagePath ?? '')));
-    if ($normalized === '' || !is_file($baseDir . '/' . $normalized)) {
-        return null;
-    }
-    return $normalized;
 }
 
 /** 検索条件を画面間で引き継ぐためのクエリ文字列を生成する */
@@ -255,11 +152,22 @@ function buildFilterQueryString(array $input): string {
             $params[$key] = $val;
         }
     }
-    foreach (['allergies', 'free_allergies'] as $key) {
-        $list = sanitizeCodeList($input[$key] ?? []);
-        if ($list) {
-            $params[$key] = $list;
-        }
+    $allergens = sanitizeCodeList($input['allergies'] ?? []);
+    if ($allergens) {
+        $params['allergies'] = $allergens;
     }
     return $params ? '?' . http_build_query($params) : '';
+}
+
+/** ページ番号は正整数のみ。巨大な値の整数オーバーフローを防ぐ。 */
+function requestedSearchPage(array $input): ?int {
+    if (!array_key_exists('page', $input)) return 1;
+    $value = $input['page'];
+    if (!is_string($value) || !preg_match('/^[1-9][0-9]{0,8}$/D', $value)) return null;
+    return (int)$value;
+}
+
+function searchPageUrl(array $input, int $page): string {
+    $query = buildFilterQueryString($input);
+    return 'index.php' . ($query ? $query . '&' : '?') . 'page=' . $page . '#search';
 }

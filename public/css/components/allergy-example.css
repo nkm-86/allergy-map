@@ -1,0 +1,193 @@
+.allergy-example {
+    --example-ink: #111111;
+    --example-muted: #666666;
+    --example-line: #dddddd;
+    position: relative;
+    isolation: isolate;
+    background: #f8f8f8;
+    color: var(--example-ink);
+}
+
+.allergy-example-pattern {
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+    opacity: .10;
+}
+
+.allergy-example-pattern span {
+    position: absolute;
+    left: var(--x);
+    top: var(--y);
+    width: min(var(--size), 12vw);
+    aspect-ratio: 1;
+    transform: translate(-50%, -50%) rotate(var(--angle));
+    background: var(--site-accent);
+    mask: var(--mark) center / contain no-repeat;
+}
+
+.allergy-example-inner {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+    grid-template-rows: 1fr 1fr;
+    gap: 20px clamp(24px, 5vw, 76px);
+    max-width: 1260px;
+    margin-inline: auto;
+    padding: clamp(44px, 8vw, 100px) clamp(16px, 4vw, 48px);
+}
+
+.allergy-example h2 {
+    align-self: end;
+    font: 400 clamp(22px, 2.1vw, 32px)/1.5 var(--site-display-font);
+    font-synthesis: none;
+    letter-spacing: .015em;
+    word-break: keep-all;
+}
+
+.allergy-example-message p {
+    color: var(--example-muted);
+    line-height: 1.8;
+    text-wrap: balance;
+}
+
+.allergy-example-message a {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 44px;
+    margin-top: 18px;
+    padding: 8px 14px;
+    border: 1px solid var(--example-line);
+    background: var(--site-white);
+    color: inherit;
+    text-decoration: none;
+}
+
+.allergy-example-message a:hover {
+    text-decoration: underline;
+}
+
+.allergy-example-figure {
+    grid-area: 1 / 2 / span 2;
+    align-self: center;
+    min-width: 0;
+    margin: 0;
+}
+
+.allergy-example-plate {
+    position: relative;
+    aspect-ratio: 3 / 2;
+}
+
+.allergy-example-photo {
+    position: absolute;
+    inset: 3.5% 19%;
+    width: 62%;
+    height: 93%;
+    border-radius: 50%;
+}
+
+.allergy-example-plate svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+}
+
+.allergy-example-plate path {
+    fill: none;
+    stroke: var(--example-muted);
+    stroke-width: 1;
+    vector-effect: non-scaling-stroke;
+}
+
+.allergy-example-plate circle {
+    fill: var(--example-ink);
+    stroke: var(--site-white);
+    stroke-width: 1;
+    vector-effect: non-scaling-stroke;
+}
+
+.allergy-example-label {
+    position: absolute;
+    top: var(--row);
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    width: 15%;
+    gap: 2px;
+    translate: 0 -50%;
+    font-size: clamp(12px, 1.2vw, 16px);
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.allergy-example-label.is-left { left: 0; }
+.allergy-example-label.is-right { right: 0; }
+
+.allergy-example-label img {
+    width: clamp(22px, 3vw, 36px);
+    height: auto;
+}
+
+.allergy-example-figure figcaption {
+    max-width: 52ch;
+    margin: 12px auto 0;
+    color: var(--example-muted);
+    font-size: 13px;
+    line-height: 1.7;
+}
+
+@media (max-width: 760px) {
+    .allergy-example-inner {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: auto;
+    }
+
+    .allergy-example-figure {
+        grid-area: auto;
+        width: min(100%, 560px);
+        justify-self: center;
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .allergy-example.is-pending :is(.allergy-example-label, path, circle) {
+        opacity: 0;
+    }
+
+    .allergy-example.is-playing :is(svg g, .allergy-example-label) {
+        --annotation-start: calc(150ms + var(--order) * 300ms);
+    }
+
+    .allergy-example.is-playing circle {
+        animation: allergy-example-point 100ms ease-out var(--annotation-start) both;
+    }
+
+    .allergy-example.is-playing path {
+        stroke-dasharray: 1;
+        animation: allergy-example-line 400ms ease-out calc(var(--annotation-start) + 100ms) both;
+    }
+
+    .allergy-example.is-playing .allergy-example-label {
+        animation: allergy-example-label-in 250ms ease-out calc(var(--annotation-start) + 500ms) both;
+    }
+}
+
+@keyframes allergy-example-point {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+@keyframes allergy-example-label-in {
+    from { opacity: 0; transform: translateY(4px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes allergy-example-line {
+    from { stroke-dashoffset: 1; }
+    to { stroke-dashoffset: 0; }
+}

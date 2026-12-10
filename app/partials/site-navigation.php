@@ -1,6 +1,15 @@
 <?php
 require_once __DIR__ . '/../icons.php';
 
+function siteChromePattern(): void
+{
+    ?>
+    <svg class="site-chrome-pattern" width="100%" height="100%" aria-hidden="true" focusable="false">
+        <rect width="100%" height="100%" fill="url(#allergen-pattern-chrome)"/>
+    </svg>
+    <?php
+}
+
 function siteBrand(): void
 {
     ?>
@@ -18,6 +27,9 @@ function siteNavigationLinks(string $page, string $placement): void
         'search' => ['index.php#search', 'search', $placement === 'bottom' ? '検索' : '店舗検索'],
         'map' => ['map.php', 'map', 'マップ'],
     ];
+    if ($placement === 'drawer' || $placement === 'footer') {
+        $items['allergy-information'] = ['allergy-information.php', 'file-text', 'アレルギー表示について'];
+    }
 
     foreach ($items as $key => [$href, $icon, $label]):
         ?>
