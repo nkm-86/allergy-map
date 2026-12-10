@@ -28,8 +28,9 @@ $headingLabel = $hasActiveFilter ? '検索結果' : '店舗一覧（大阪・梅
     <link rel="stylesheet" href="css/common.css">
     <link rel="stylesheet" href="css/index.css">
     <link rel="stylesheet" href="css/hero.css">
-    <link rel="stylesheet" href="css/components/allergen-orbit.css">
+    <link rel="stylesheet" href="css/components/conveyor-hero.css">
     <script src="js/hero.js" defer></script>
+    <script type="module" src="img/hero/conveyor-2.5d/player.mjs"></script>
     <script src="js/allergy-information.js" defer></script>
     <link rel="stylesheet" href="css/components/allergy-information.css">
     <?php require __DIR__ . '/app/partials/site-head.php'; ?>

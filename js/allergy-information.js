@@ -1,27 +1,9 @@
 (() => {
-    const orbit = document.querySelector(".hero-orbit");
     const information = document.querySelector(".allergy-information");
-    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const turnButton = orbit.querySelector(".hero-turn-control");
-    const orbitLinks = [...orbit.querySelectorAll("[data-orbit-item]")];
     const categories = [...information.querySelectorAll("[data-allergy-category]")];
     const lists = [...information.querySelectorAll("[data-allergy-list]")];
     const itemButtons = [...information.querySelectorAll("[data-allergy-item]")];
     const panels = [...information.querySelectorAll(".allergy-item-panel")];
-    let pausedByUser = false;
-    let orbitVisible = !("IntersectionObserver" in window);
-
-    function updateRotation() {
-        orbit.classList.toggle("is-rotating", orbitVisible && !pausedByUser && !motion.matches && !document.hidden);
-        turnButton.hidden = motion.matches;
-        turnButton.textContent = pausedByUser ? "回転を再開" : "回転を停止";
-    }
-
-    function setPaused(paused) {
-        pausedByUser = paused;
-        updateRotation();
-    }
-
     function selectAllergen(code) {
         const panel = panels.find((item) => item.id === "allergen-" + code);
         if (!panel) return;
@@ -33,10 +15,6 @@
         });
         itemButtons.forEach((button) => {
             button.setAttribute("aria-pressed", button.dataset.allergyItem === code);
-        });
-        orbitLinks.forEach((link) => {
-            if (link.dataset.orbitItem === code) link.setAttribute("aria-current", "true");
-            else link.removeAttribute("aria-current");
         });
     }
 
@@ -60,29 +38,8 @@
         });
     }
 
-    function initOrbit() {
-        orbitLinks.forEach((link) => {
-            link.addEventListener("click", (event) => {
-                if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-                event.preventDefault();
-                setPaused(true);
-                selectAllergen(link.dataset.orbitItem);
-            });
-        });
-
-        if ("IntersectionObserver" in window) {
-            const observer = new IntersectionObserver(([entry]) => {
-                orbitVisible = entry.isIntersecting;
-                updateRotation();
-            });
-            observer.observe(orbit.querySelector(".hero-orbit-stage"));
-        }
-        turnButton.addEventListener("click", () => setPaused(!pausedByUser));
-        document.addEventListener("visibilitychange", updateRotation);
-        motion.addEventListener("change", updateRotation);
-        updateRotation();
-    }
-
     initInformation();
-    initOrbit();
+    document.querySelector(".conveyor-reading-link")?.addEventListener("click", (event) => {
+        selectAllergen(event.currentTarget.dataset.alternateAllergen);
+    });
 })();

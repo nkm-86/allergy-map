@@ -1,15 +1,51 @@
-import { box, extrude, face, line, loft, oval, transform } from './geometry.mjs';
+import { box, face, line, loft, oval, project, sortFaces, transform } from './geometry.mjs';
 
-const cream=['#fff','#e3e3e3','#c8c8c8'];
-const nut=['#eee','#d1d1d1','#aaa'];
-const ellipse=(x,y,r,d)=>oval(x,y,0,r,d,10).map(([a,b])=>[a,b]);
-const rotate=(model,x,y,angle)=>transform(model,{x,y,z:0,angle});
+const shell = ['#eee', '#c8c8c8', '#9e9e9e'];
+const pale = ['#f9f9f9', '#d6d6d6', '#aeaeae'];
+const rim = '#292929';
+const ink = '#474747';
+
+// Round authored points in model space. Closing the curve is part of the
+// mesh, so the same curves are projected at every pallet heading.
+function round(points, closed = true, passes = 2) {
+    for (let pass = 0; pass < passes; pass++) {
+        const next = closed ? [] : [points[0]];
+        const count = closed ? points.length : points.length - 1;
+        for (let index = 0; index < count; index++) {
+            const a = points[index];
+            const b = points[(index + 1) % points.length];
+            next.push(a.map((value, i) => .75 * value + .25 * b[i]));
+            next.push(a.map((value, i) => .25 * value + .75 * b[i]));
+        }
+        if (!closed) next.push(points.at(-1));
+        points = next;
+    }
+    return points;
+}
+
+const curve = (points, color = ink, width = 1.45) => line(round(points, false), color, width);
+const atHeight = (points, z, scale = 1) => points.map(([x, y]) => [x * scale, y * scale, z]);
+const over = shape => ({...shape, over: true});
+const closeSeam = shape => ({...shape, stroke:shape.fill, width:.55});
+
+function relief(points, height, colors = shell, bottom = 0) {
+    const rounded = round(points, true, 1);
+    const top = atHeight(rounded, height);
+    return [
+        ...loft([atHeight(rounded, bottom, .86), top], colors, true).slice(1).map(closeSeam),
+        face(top, colors[0], rim, 1.35),
+    ];
+}
 
 function egg() {
-    const rings=[[0,9],[5,14],[13,17],[21,15],[29,10],[34,4],[35,1]];
-    return loft(rings.map(([z,r])=>oval(0,0,z,r,r*.94,16)),cream,true);
+    const profile = round([[0, 8], [1, 11], [5, 15], [12, 17], [19, 16], [26, 12], [32, 7], [35, 2]], false);
+    // Sample the smoothed profile to keep the moving mesh compact.
+    const rings = profile.filter((_, i) => i % 3 === 0 || i === profile.length - 1);
+    return loft(rings.map(([z, r]) => oval(0, 0, z, r, r * .92, 16)), pale, true).map(closeSeam);
 }
+
 function milk() {
+    const cream = ['#fff', '#e3e3e3', '#c8c8c8'];
     return [
         ...box(-13,-12,0,26,24,30,cream),
         face([[-13,-12,30],[13,-12,30],[13,0,40],[-13,0,40]],'#fff'),
@@ -22,75 +58,143 @@ function milk() {
         line([[-3,12.1,15],[0,12.1,19],[3,12.1,15],[2,12.1,13],[-2,12.1,13],[-3,12.1,15]]),
     ];
 }
+
 function wheat() {
-    const stalk=(offset)=>[
-        line([[-23,offset,0],[24,offset+4,16]],'#111',1.5),
-        ...Array.from({length:5},(_,i)=>{
-            const x=-3+i*5,z=7+i*2;
-            return [
-                ...extrude(ellipse(x,offset-3,5,2.3),z,2.5,nut),
-                ...extrude(ellipse(x+2,offset+4,5,2.3),z+1,2.5,cream),
-            ];
-        }).flat(),
-    ];
-    return [...stalk(-6),...stalk(6)];
-}
-function shrimp() {
-    const body=[[0,-15],[12,-15],[22,-9],[25,0],[21,10],[11,15],[0,15],[-11,10],[-13,5],[-7,3],[-2,7],[8,8],[14,4],[15,-2],[10,-6],[1,-7],[-12,-10],[-19,-16],[-9,-15],[-6,-20]];
-    return [
-        ...extrude(body,0,10,cream),
-        line([[4,-15,10],[3,-7,10]]),line([[14,-14,10],[10,-6,10]]),
-        line([[22,-8,10],[15,-2,10]]),line([[25,1,10],[14,4,10]]),
-        line([[20,10,10],[11,7,10]]),line([[11,15,10],[8,8,10]]),
-        line([[-5,-14,11],[-15,-22,10],[-25,-20,6]]),
-        line([[-7,-11,11],[-16,-17,9],[-26,-15,5]]),
-    ];
-}
-function crab() {
-    const claw=[[-8,-2],[-5,-7],[3,-9],[8,-6],[9,-1],[4,-3],[1,1],[5,5],[9,4],[6,9],[-1,9],[-7,6]];
-    return [
-        ...[-1,1].flatMap(s=>[0,1,2].flatMap(i=>extrude([[s*(10+i*2),-2+i*5],[s*(23+i),2+i*6],[s*(27-i*2),8+i*6],[s*(24-i*2),10+i*6],[s*(20+i),5+i*6],[s*(11+i*2),2+i*5]],0,3,nut))),
-        ...loft([oval(0,4,3,15,11,12),oval(0,4,10,18,13,12),oval(0,4,15,13,9,12)],cream),
-        ...rotate(extrude(claw,2,7,cream),-19,-10,-.75),
-        ...rotate(extrude(claw,2,7,cream),19,-10,-2.4),
-    ];
-}
-function buckwheat() {
-    const groat=(x,y,r,angle)=>rotate(loft([
-        oval(0,0,0,r*.6,r*.62,3),oval(0,0,8,r,r*.86,3),oval(1,0,15,1,1,3),
-    ],nut),x,y,angle);
-    return [...groat(-13,-5,12,.4),...groat(11,-6,12,2),...groat(0,11,13,4)];
-}
-function peanut() {
-    const outline=[[-26,-5],[-21,-11],[-12,-13],[-4,-8],[3,-7],[10,-12],[19,-10],[25,-5],[25,5],[19,11],[11,12],[4,7],[-4,7],[-13,12],[-22,10],[-26,5]];
-    return [...loft([outline.map(([x,y])=>[x*.7,y*.7,0]),outline.map(([x,y])=>[x,y,7]),outline.map(([x,y])=>[x*.86,y*.87,13])],nut,true),
-        line([[-19,0,13],[-12,-2,13],[-4,1,13],[4,-1,13],[12,1,13],[20,-1,13]]),
-        ...[-16,-9,9,16].map(x=>line([[x,-6,13],[x+3,0,13],[x+1,6,13]],'#666',.7)),
-    ];
-}
-function walnut() {
-    const shell=Array.from({length:16},(_,i)=>{const a=i*Math.PI/8,r=i%2?1:.9;return [20*r*Math.cos(a),18*r*Math.sin(a)];});
-    return [...loft([shell.map(([x,y])=>[x*.58,y*.58,0]),shell.map(([x,y])=>[x,y,12]),shell.map(([x,y])=>[x*.65,y*.65,23])],nut,true),
-        line([[0,-13,21],[-2,-6,23],[1,1,23],[-2,7,23],[0,13,21]]),
-        line([[-9,-8,22],[-6,-4,23],[-8,2,23],[-6,7,22]]),
-        line([[8,-8,22],[5,-4,23],[8,1,23],[6,8,22]]),
-    ];
-}
-function cashew() {
-    const outline=[[-25,-8],[-20,-16],[-11,-19],[-4,-16],[-4,-9],[-11,-4],[-10,2],[-3,7],[6,7],[12,1],[19,0],[24,5],[23,12],[17,17],[7,20],[-4,19],[-14,14],[-22,7]];
-    return [...loft([outline.map(([x,y])=>[x*.92,y*.92,0]),outline.map(([x,y])=>[x,y,7]),outline.map(([x,y])=>[x*.93,y*.93,12])],cream,true),
-        line([[-17,-10,12],[-19,-3,12],[-16,5,12],[-8,12,12],[4,14,12],[14,11,12]],'#666')];
+    const stem = over(curve([[-26,-13,0],[-16,-7,4],[-3,-2,9],[12,3,15],[24,7,23]], rim, 2));
+    const grains = [stem];
+    for (const [x,y,z] of [[-9,-4,6],[0,-1,9],[9,2,12],[17,5,16]]) {
+        for (const side of [-1, 1]) {
+            const kernel = [[0,0],[1,5],[6,10],[13,11],[11,6],[6,2]]
+                .map(([dx,dy]) => [x+dx,y+side*dy]);
+            grains.push(...relief(kernel, z+5, pale, z));
+            grains.push(over(curve([[x+2,y+side*2,z+5.2],[x+6,y+side*5,z+5.2],[x+10,y+side*8,z+5.2]],ink,1.05)));
+        }
+    }
+    grains.push(...relief([[19,5],[22,1],[27,5],[30,11],[24,11],[20,8]],23,pale,16));
+    // Give the stem a higher upward tilt so the paired grains still read
+    // as an ear when the tray turns toward the camera.
+    return grains.map(shape=>({...shape,
+        points:shape.points.map(([x,y,z])=>[x,y-.37*x,z*1.47+.09*(x+26)]),
+    }));
 }
 
-const catalog = {
-    egg, milk, wheat, shrimp, crab, buckwheat, peanut, walnut, cashew,
-};
-// Geometry is in pallet-local units. Dimensions are derived from authored vertices.
+function shrimp() {
+    const body = [[-17,-8],[-11,-16],[3,-19],[16,-15],[24,-7],[25,2],[20,10],
+        [12,16],[2,17],[-7,14],[-11,8],[-7,5],[-1,9],[7,8],[13,3],[13,-3],
+        [8,-7],[-3,-7],[-12,-5],[-22,-4]];
+    const tail = [[-10,10],[-22,5],[-26,6],[-22,13],[-27,17],[-24,21],[-15,18],[-8,14]];
+    return [
+        ...relief(tail,7,shell),
+        ...relief(body,11,pale),
+        ...[
+            [[2,-18],[1,-13],[0,-7]],[[12,-16],[10,-11],[8,-7]],[[21,-10],[16,-7],[13,-3]],
+            [[24,-1],[18,0],[13,3]],[[20,8],[15,6],[11,6]],[[13,14],[9,10],[7,9]],[[3,16],[2,12],[0,9]],
+        ].map(points=>over(curve(atHeight(points,11.2),ink,1.45))),
+        over(curve([[-12,-13,11],[-19,-19,10],[-28,-20,7]],rim,1.6)),
+        over(curve([[-14,-10,11],[-22,-13,10],[-30,-12,6]],rim,1.35)),
+        over(face(oval(-11,-11,11.3,1.55,1.55,10),rim,'none')),
+    ];
+}
+
+function crab() {
+    const shapes = [];
+    for (const side of [-1, 1]) {
+        for (const [y,length] of [[-1,28],[5,28],[10,25]]) {
+            const leg = [[10,y],[17,y-2],[length-4,y+2],[length,y+9],[length-2,y+10],[length-7,y+5],[12,y+3]]
+                .map(([x,py])=>[side*x,py]);
+            shapes.push(...relief(leg,5,shell));
+        }
+        const claw = [[12,-5],[16,-12],[17,-19],[22,-23],[27,-22],[29,-18],[24,-17],
+            [21,-14],[25,-13],[30,-15],[29,-9],[26,-6],[21,-6],[17,-3]].map(([x,y])=>[side*x,y]);
+        shapes.push(...relief(claw,10,pale,3));
+    }
+    shapes.push(...relief([[-19,0],[-15,-8],[-7,-12],[7,-12],[15,-8],[19,0],[16,9],[7,14],[-7,14],[-16,9]],15,shell,3));
+    shapes.push(over(curve([[-11,-3,15.3],[-7,-8,15.3],[6,-8,15.3],[11,-3,15.3]],ink,1.4)));
+    return shapes;
+}
+
+function buckwheat() {
+    const bowl = loft([
+        oval(1,1,0,11,9,16),oval(1,1,3,13,10,16),
+        oval(1,1,11,20,16,16),oval(1,1,19,23,18,16),
+    ],pale,true);
+    return [
+        ...bowl,
+        over(face(oval(1,1,19.15,23,18,24),'#aaa',rim,1.6)),
+        over(face(oval(1,1,19.35,19.8,14.6,24),'#ddd',ink,1.05)),
+        ...[-8,-3,2,7].map(y=>over(curve([[-14,y,19.6],[-8,y-3,19.6],[-1,y+2,19.6],[6,y-2,19.6],[13,y+1,19.6]],ink,1.6))),
+        ...[0,4].map(offset=>over(curve([[4,-1+offset,21],[15,-7+offset,27],[27,-14+offset,35]],rim,2.1))),
+    ];
+}
+
+function peanut() {
+    const outline = [[-28,-6],[-23,-12],[-14,-14],[-8,-11],[-4,-6],[3,-6],[10,-11],
+        [22,-10],[27,-5],[27,5],[21,11],[12,12],[5,8],[0,5],[-5,7],[-11,13],[-21,13],[-27,7]];
+    return [
+        ...relief(outline,14,shell),
+        over(curve([[-23,0,14.2],[-13,-2,14.2],[-6,0,14.2],[3,0,14.2],[12,-1,14.2],[22,0,14.2]],rim,1.55)),
+        ...[-20,-14,10,17,22].map(x=>over(curve([[x-3,-6,14.3],[x+2,-1,14.3],[x,4,14.3],[x-2,7,14.3]],ink,1.25))),
+    ];
+}
+
+function walnut() {
+    const outline = [[-1,-21],[7,-20],[13,-15],[17,-13],[22,-7],[22,0],[20,4],
+        [22,9],[16,17],[9,17],[5,22],[-3,22],[-7,19],[-14,18],[-20,12],[-19,7],
+        [-23,1],[-21,-7],[-17,-10],[-16,-15],[-9,-17]];
+    return [
+        ...relief(outline,19,shell),
+        over(curve([[0,-19,19.3],[-4,-13,19.3],[-2,-6,19.3],[3,0,19.3],[-3,8,19.3],[1,15,19.3],[0,20,19.3]],rim,2.1)),
+        ...[-1,1].flatMap(side=>[
+            over(curve([[side*8,-15,19.25],[side*10,-10,19.25],[side*7,-5,19.25],[side*13,0,19.25],[side*10,7,19.25],[side*13,10,19.25]],ink,1.45)),
+            over(curve([[side*6,9,19.25],[side*7,13,19.25],[side*5,16,19.25]],ink,1.15)),
+        ]),
+    ];
+}
+
+function cashew() {
+    const outline = [[-26,-6],[-23,-15],[-15,-21],[-7,-21],[-3,-17],[-4,-11],[-12,-5],
+        [-13,0],[-9,6],[-1,9],[6,6],[13,1],[21,2],[26,7],[25,13],[19,19],[9,22],
+        [-3,21],[-13,18],[-22,11],[-26,3]];
+    return [
+        ...relief(outline,14,pale),
+        over(curve([[-19,-12,14.2],[-22,-3,14.2],[-19,6,14.2],[-13,12,14.2],[-3,16,14.2],[7,16,14.2],[17,11,14.2]],ink,1.55)),
+    ];
+}
+
+const catalog = { egg, milk, wheat, shrimp, crab, buckwheat, peanut, walnut, cashew };
+
+// For the egg, trace only the silhouette of the rotated mesh. Stroking
+// individual mesh faces would add grid lines across the shell.
+function silhouette(points) {
+    const projected = points.map(point => ({point, xy:project(point)})).sort((a,b)=>a.xy[0]-b.xy[0] || a.xy[1]-b.xy[1]);
+    const cross = (a,b,c) => (b.xy[0]-a.xy[0])*(c.xy[1]-a.xy[1])-(b.xy[1]-a.xy[1])*(c.xy[0]-a.xy[0]);
+    const half = ordered => {
+        const hull=[];
+        for (const vertex of ordered) {
+            while(hull.length>=2 && cross(hull.at(-2),hull.at(-1),vertex)<=0) hull.pop();
+            hull.push(vertex);
+        }
+        return hull.slice(0,-1);
+    };
+    const outline=[...half(projected),...half([...projected].reverse())].map(vertex=>vertex.point);
+    return line([...outline,outline[0]],rim,1.6);
+}
+
+export function ingredientFaces(asset, pose) {
+    const surfaces=sortFaces(transform(asset.surfaces,pose));
+    const detail=transform(asset.details,pose);
+    if(asset.profile) detail.push(silhouette(transform([{points:asset.profile}],pose)[0].points));
+    return [...surfaces,...detail];
+}
+
+// The existing world-yaw and pallet contact contract remains shared by all ingredients.
 export const ingredientAssets = Object.fromEntries(Object.entries(catalog).map(([id,make])=>{
     const faces=make(), coords=faces.flatMap(f=>f.points);
     const bounds=Array.from({length:3},(_,axis)=>[Math.min(...coords.map(p=>p[axis])),Math.max(...coords.map(p=>p[axis]))]);
     return [id,{
         id, faces, origin:[0,0,0], contactZ:0, bounds,
+        surfaces:faces.filter(f=>!f.over), details:faces.filter(f=>f.over),
+        profile:id==='egg' ? [...new Map(coords.map(p=>[p.join(','),p])).values()] : null,
         size:bounds.map(([min,max])=>max-min),
         scale:1, rotation:'world-yaw',
         shadow:[Math.min(25,(bounds[0][1]-bounds[0][0])*.43),Math.min(20,(bounds[1][1]-bounds[1][0])*.43)],

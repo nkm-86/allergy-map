@@ -1,5 +1,5 @@
 import {config,limits} from './config.mjs';
-import {box,face,line,oval,place,sortFaces} from './geometry.mjs';
+import {box,face,line,oval,place,project,sortFaces,transform} from './geometry.mjs';
 import {poseAt, modulo} from './path.mjs';
 
 const belt=config.belt;
@@ -35,11 +35,30 @@ export function beltSeams(distance) {
     }
     return seams;
 }
-export const pallet = [
-    ...[-p.width/2,p.width/2-10].flatMap(x=>[-p.depth/2,p.depth/2-10].flatMap(y=>box(x,y,0,10,10,4))),
-    ...box(-p.width/2,-p.depth/2,4,p.width,p.depth,p.height-4,['#fff','#e5e5e5','#bcbcbc']),
-    ...[-17,0,17].map(y=>line([[-p.width/2+6,y,p.height+.1],[p.width/2-6,y,p.height+.1]],'#aaa',p.slit)),
-];
+const footHeight = 4;
+const footWidth = 12;
+const footDepth = 11;
+const footInset = 4;
+const feet = [-p.width/2+footInset,p.width/2-footInset-footWidth].flatMap(x=>
+    [-p.depth/2+footInset,p.depth/2-footInset-footDepth].flatMap(y=>
+        box(x,y,0,footWidth,footDepth,footHeight,['#eee','#ccc','#ccc']).slice(1)));
+const [deckTop,...deckSides] = box(-p.width/2,-p.depth/2,footHeight,p.width,p.depth,p.height-footHeight,['#fff','#ddd','#ddd']);
+const slits = [-.3,0,.3].map(offset=>{
+    const y=p.depth*offset;
+    return line([[-p.width/2+8,y,p.height],[p.width/2-8,y,p.height]],'#999',p.slit);
+});
+
+function frontFacing(surface) {
+    const [a,b,c] = surface.points.map(point=>project(point));
+    return (b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0])>.01;
+}
+
+export function palletFaces(pose) {
+    const supports = sortFaces(transform(feet,pose).filter(frontFacing));
+    const sides = sortFaces(transform(deckSides,pose).filter(frontFacing));
+    // The deck occludes the feet, and its slits always remain on the top plane.
+    return [...supports,...sides,...transform([deckTop,...slits],pose)];
+}
 const b=config.box;
 const mark = [
     line([[-7,b.depth/2+.2,23],[-5,b.depth/2+.2,27],[3,b.depth/2+.2,27],[6,b.depth/2+.2,23],[5,b.depth/2+.2,20],[0,b.depth/2+.2,16],[0,b.depth/2+.2,13]],'#111',1.65),

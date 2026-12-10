@@ -4,8 +4,8 @@
 </dialog>
 
 <section class="hero" aria-labelledby="hero-title">
-    <div class="hero-layout">
-        <div class="hero-content">
+    <div class="conveyor-hero-layout">
+        <div class="conveyor-hero-content">
             <h1 id="hero-title">食べる楽しみを、<br>情報で支える。</h1>
             <p class="hero-description">飲食店が公開するアレルギー情報をまとめて検索。自分に合ったお店選びをサポートします。</p>
             <form action="index.php#search" method="get" role="search" aria-label="店舗のキーワード検索">
@@ -21,6 +21,6 @@
             </form>
         </div>
 
-        <?php require __DIR__ . '/allergen-orbit.php'; ?>
+        <?php require __DIR__ . '/conveyor-hero.php'; ?>
     </div>
 </section>

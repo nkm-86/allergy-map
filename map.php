@@ -40,7 +40,6 @@ $filterResetUrl = 'map.php';
              ページタイトル
         ========================== -->
         <section class="map-hero">
-            <div class="map-eyebrow">EXPLORE RESTAURANTS</div>
             <h1>あなたに合うお店を、地図から。</h1>
             <p>エリアとアレルギー情報を見比べながら、次の食事の行き先を。</p>
         </section>
@@ -97,7 +96,7 @@ $filterResetUrl = 'map.php';
             <!-- 店舗一覧 -->
             <aside class="map-restaurant-list" aria-label="検索結果の店舗一覧">
 
-                <div class="results-eyebrow">RESTAURANTS NEAR YOU</div><h3>周辺のお店</h3>
+                <h3>周辺のお店</h3>
 
                 <p class="result-count">
                     <?= count($restaurants) ?>件の店舗が見つかりました

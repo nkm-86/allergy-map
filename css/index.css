@@ -17,11 +17,11 @@
 
 .section-heading h2 {
     font-size: 25px;
-    color: #444444;
+    color: var(--site-ink);
 }
 
 .section-heading a {
-    color: #657C63;
+    color: var(--site-muted);
     text-decoration: none;
     font-size: 14px;
 }
@@ -39,8 +39,8 @@
 }
 .restaurant-card {
     min-width: 0;
-    background: #fff;
-    border: 1px solid #e5e0d5;
+    background: var(--site-white);
+    border: 1px solid var(--site-line);
     border-radius: 12px;
 }
 .restaurant-card-link {
@@ -52,15 +52,15 @@
     border-radius: inherit;
     overflow: hidden;
 }
-.restaurant-card:has(.restaurant-card-link:hover) { border-color: #8d9c84; }
-.restaurant-card-link:hover h3 { color: #50664f; text-decoration: underline; text-underline-offset: 4px; }
-.restaurant-card-link:focus-visible { outline: 3px solid #657c63; outline-offset: 4px; }
+.restaurant-card:has(.restaurant-card-link:hover) { border-color: var(--site-ink); }
+.restaurant-card-link:hover h3 { color: var(--site-muted); text-decoration: underline; text-underline-offset: 4px; }
+.restaurant-card-link:focus-visible { outline: 3px solid var(--site-ink); outline-offset: 4px; }
 .restaurant-image {
     position: relative;
     width: 100%;
     aspect-ratio: 4 / 3;
-    background: #f5f2eb;
-    border-bottom: 1px solid #eee9df;
+    background: var(--site-surface);
+    border-bottom: 1px solid var(--site-line);
 }
 .restaurant-image img {
     position: absolute;
@@ -70,30 +70,18 @@
     height: 100%;
     padding: 24px 36px;
     object-fit: contain;
-    background: #f5f2eb;
+    background: var(--site-surface);
 }
 .restaurant-image img[hidden] { display: none; }
-.restaurant-image-placeholder {
-    position: absolute;
-    inset: 0;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    color: #596057;
-    font-size: 12px;
-}
-.restaurant-image-placeholder > .ui-icon { width: 24px; height: 24px; }
 .restaurant-info { display: flex; flex-direction: column; flex: 1; padding: 20px; }
-.restaurant-info h3 { margin: 0 0 8px; font-size: 16px; font-weight: 600; line-height: 1.65; color: #303a30; overflow-wrap: anywhere; }
-.restaurant-genre { margin: 0 0 6px; color: #596057; font-size: 12px; line-height: 1.7; }
-.restaurant-area { display: flex; align-items: center; gap: 5px; margin: 0 0 16px; color: #596057; font-size: 12px; line-height: 1.7; }
-.restaurant-status { display: flex; align-items: center; gap: 6px; margin-top: auto; padding-top: 14px; border-top: 1px solid #eee9df; color: #596057; font-size: 12px; line-height: 1.7; }
-.restaurant-status.is-verified { color: #3d523c; }
+.restaurant-info h3 { margin: 0 0 8px; font-size: 16px; font-weight: 600; line-height: 1.65; color: var(--site-ink); overflow-wrap: anywhere; }
+.restaurant-genre { margin: 0 0 6px; color: var(--site-muted); font-size: 12px; line-height: 1.7; }
+.restaurant-area { display: flex; align-items: center; gap: 5px; margin: 0 0 16px; color: var(--site-muted); font-size: 12px; line-height: 1.7; }
+.restaurant-status { display: flex; align-items: center; gap: 6px; margin-top: auto; padding-top: 14px; border-top: 1px solid var(--site-line); color: var(--site-muted); font-size: 12px; line-height: 1.7; }
+.restaurant-status.is-verified { color: var(--site-ink); }
 .restaurant-status .ui-icon { width: 14px; height: 14px; }
-.restaurant-allergen-tags { margin-top: 8px; padding: 6px 10px; border-radius: 6px; background: #eff3e9; color: #3d523c; font-size: 12px; line-height: 1.6; }
-.notice-section h2 { color: #4d604b; }
+.restaurant-allergen-tags { margin-top: 8px; padding: 6px 10px; border-radius: 6px; background: var(--site-surface); color: var(--site-ink); font-size: 12px; line-height: 1.6; }
+.notice-section h2 { color: var(--site-muted); }
 .restaurant-list > p { grid-column: 1 / -1; }
 
 /* =========================
@@ -104,20 +92,20 @@
     max-width: 1000px;
     margin: 60px auto;
     padding: 30px;
-    background-color: #F1EEE5;
+    background-color: var(--site-surface);
     border-radius: 10px;
 }
 
 .notice-section h2 {
     font-size: 20px;
-    color: #657C63;
+    color: var(--site-muted);
     margin-bottom: 15px;
 }
 
 .notice-section p {
     font-size: 13px;
     line-height: 1.8;
-    color: #666666;
+    color: var(--site-muted);
     margin-bottom: 5px;
 }
 
@@ -152,4 +140,3 @@
 @media screen and (min-width: 769px) and (max-width: 1000px) {
     .restaurant-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
-
