@@ -9,13 +9,19 @@ $keyword = requestText($_GET,'keyword');
 $selected_genre = requestText($_GET,'genre');
 $selected_prefecture = requestText($_GET,'prefecture');
 $searchErrors = searchValidationErrors($pdo, $_GET);
-$restaurants = $searchErrors ? [] : searchRestaurants($pdo, $_GET, 100, 0);
+$pageSize = 20;
+$page = requestedSearchPage($_GET);
+if ($page === null) $searchErrors[] = 'ページ番号が正しくありません。';
+$totalRestaurants = $searchErrors ? 0 : countRestaurants($pdo, $_GET);
+$pageCount = max(1, (int)ceil($totalRestaurants / $pageSize));
+$page = min($page ?? 1, $pageCount);
+$restaurants = $searchErrors ? [] : searchRestaurants($pdo, $_GET, $pageSize, ($page - 1) * $pageSize);
 $restaurantIds = array_map(fn($r) => (int)$r['id'], $restaurants);
 $officialTagsMap = officialTagsByRestaurantIds($pdo, $restaurantIds);
 $allergenTagsMap = allergenDisplayTagsByRestaurantIds($pdo, $restaurantIds);
 $mapQueryString = buildFilterQueryString($_GET);
 $hasActiveFilter = $keyword !== '' || $selected_genre !== '' || $selected_prefecture !== '' || requestText($_GET, 'official') === '1' || !empty($_GET['free_allergies']) || !empty($_GET['allergies']);
-$headingLabel = $hasActiveFilter ? '検索結果' : '店舗一覧（大阪・梅田周辺）';
+$headingLabel = $hasActiveFilter ? '検索結果' : '店舗一覧';
 ?>
 <!DOCTYPE html>
 <html lang="ja">
@@ -106,6 +112,13 @@ $headingLabel = $hasActiveFilter ? '検索結果' : '店舗一覧（大阪・梅
                 <?php endif; ?>
 
             </div>
+            <?php if (!$searchErrors && $pageCount > 1): ?>
+                <nav class="section-heading" aria-label="検索結果のページ送り">
+                    <?php if ($page > 1): ?><a href="<?= htmlspecialchars(searchPageUrl($_GET, $page - 1), ENT_QUOTES, 'UTF-8') ?>">前へ</a><?php endif; ?>
+                    <span><?= $page ?> / <?= $pageCount ?> ページ</span>
+                    <?php if ($page < $pageCount): ?><a href="<?= htmlspecialchars(searchPageUrl($_GET, $page + 1), ENT_QUOTES, 'UTF-8') ?>">次へ</a><?php endif; ?>
+                </nav>
+            <?php endif; ?>
 
         </section>
 

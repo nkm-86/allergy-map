@@ -2,7 +2,7 @@
 if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 require_once dirname(__DIR__) . '/app/config/database.php';
 require_once dirname(__DIR__) . '/app/services/RestaurantSearchService.php';
-// Read production data into an isolated in-memory database. Never modify the live DB.
+// Fixed in-memory fixtures: never open or modify the development database.
 $pdo = new PDO('sqlite::memory:', null, null, [PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC]);
 $pdo->exec('CREATE TABLE restaurants(id INTEGER PRIMARY KEY,name TEXT,address TEXT,genre_code TEXT,prefecture_code TEXT)');
 $pdo->exec('CREATE TABLE allergy_sources(id INTEGER PRIMARY KEY,restaurant_id INTEGER,source_url TEXT,verification_status TEXT,checked_at TEXT)');
@@ -59,3 +59,15 @@ $pdo->exec("UPDATE allergy_sources SET checked_at='2026-02-30'");
 check(!searchRestaurants($pdo,['official'=>'1']),'invalid calendar date excluded');
 check(officialTagsByRestaurantIds($pdo,[1,2])[1]===['公式情報の再確認が必要'],'batch status consistent');
 check(resolveRestaurantImage('img/../sql/allergy_map.sqlite', dirname(__DIR__))===null,'outside image path rejected');
+
+check(countRestaurants($pdo, ['genre'=>'cafe'])===1, 'total count uses the same filter');
+check(countRestaurants($pdo, ['free_allergies'=>['egg']])===0, 'invalid filter returns zero count');
+for ($id=3; $id<=123; $id++) {
+    $pdo->prepare('INSERT INTO restaurants VALUES(?,?,?,?,?)')->execute([$id, 'Test '.$id, '大阪府', 'cafe', '27']);
+}
+check(countRestaurants($pdo, [])===123, 'total includes records after 100');
+check(count(searchRestaurants($pdo, [], 20, 100))===20, 'page beyond first 100 records');
+check(searchRestaurants($pdo, [], 20, 100)[0]['id']==101, 'stable page offset');
+check(requestedSearchPage(['page'=>'2'])===2 && requestedSearchPage(['page'=>['2']])===null, 'page validation');
+check(str_contains(searchPageUrl(['allergies'=>['egg']],2),'allergies%5B0%5D=egg&page=2'), 'page keeps allergen filter');
+check(parseReviewDate("2026-01-01\0")===null, 'malformed date cannot raise ValueError');

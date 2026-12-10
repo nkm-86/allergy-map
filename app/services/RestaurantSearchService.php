@@ -17,7 +17,7 @@ function requestText(array $input, string $key): string {
 }
 
 /** 配列パラメータから空文字を除いた一意な文字列リストを上限付きで取得する */
-function sanitizeCodeList($value, ?array $allowedCodes = null, int $maxItems = 20): array {
+function sanitizeCodeList($value, ?array $allowedCodes = null, int $maxItems = 32): array {
     if (!is_array($value)) {
         return [];
     }
@@ -62,7 +62,7 @@ function searchValidationErrors(PDO $pdo, array $input): array {
     }
     if (array_key_exists('allergies', $input)) {
         $items = $input['allergies'];
-        if (!is_array($items) || !array_is_list($items) || count($items) > 32) {
+        if (!is_array($items) || $items !== array_values($items) || count($items) > 32) {
             $errors[] = 'アレルゲン検索条件の形式または件数が正しくありません。';
         } else {
             $allowed = allowedAllergenCodes($pdo);
@@ -82,7 +82,7 @@ const SOURCE_REVIEW_DAYS = 365;
 
 /** 確認日時の厳密なUTC解析。旧データの日付のみの形式も許容する。 */
 function parseReviewDate(?string $value): ?int {
-    if ($value === null) return null;
+    if ($value === null || !preg_match('/^\d{4}-\d{2}-\d{2}(?: \d{2}:\d{2}:\d{2})?$/D', $value)) return null;
     if (strlen($value) === 10) $value .= ' 00:00:00';
     $date = DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $value, new DateTimeZone('UTC'));
     return $date !== false && $date->format('Y-m-d H:i:s') === $value ? $date->getTimestamp() : null;
@@ -107,9 +107,8 @@ function verifiedSourceCondition(PDO $pdo): string {
 /**
  * 店舗一覧・地図ページ共通の検索処理
  */
-function searchRestaurants(PDO $pdo, array $input, ?int $limit = null, int $offset = 0): array {
-    if (searchValidationErrors($pdo, $input)) return [];
-    $sql = 'SELECT r.* FROM restaurants r WHERE 1=1';
+function buildRestaurantSearchQuery(PDO $pdo, array $input): array {
+    $sql = ' FROM restaurants r WHERE 1=1';
     $params = [];
 
     $keyword = requestText($input, 'keyword');
@@ -137,7 +136,21 @@ function searchRestaurants(PDO $pdo, array $input, ?int $limit = null, int $offs
         $params[] = $code;
     }
 
-    $sql .= ' ORDER BY r.id';
+    return [$sql, $params];
+}
+
+function countRestaurants(PDO $pdo, array $input): int {
+    if (searchValidationErrors($pdo, $input)) return 0;
+    [$where, $params] = buildRestaurantSearchQuery($pdo, $input);
+    $stmt = $pdo->prepare('SELECT COUNT(*)' . $where);
+    $stmt->execute($params);
+    return (int)$stmt->fetchColumn();
+}
+
+function searchRestaurants(PDO $pdo, array $input, ?int $limit = null, int $offset = 0): array {
+    if (searchValidationErrors($pdo, $input)) return [];
+    [$where, $params] = buildRestaurantSearchQuery($pdo, $input);
+    $sql = 'SELECT r.*' . $where . ' ORDER BY r.id';
     if ($limit !== null && $limit > 0) {
         $sql .= ' LIMIT ' . (int)$limit . ' OFFSET ' . max(0, (int)$offset);
     }
@@ -233,7 +246,7 @@ function allergenCoverage(PDO $pdo, int $id): array {
 
 /** 不使用メニューあり（coverage_status='published' かつ free_menu_status='available'）と確認済みの品目コード一覧をマスタ順で返す */
 function freeMenuCodes(PDO $pdo, int $id): array {
-    $q = $pdo->prepare("SELECT DISTINCT sa.allergen_code FROM allergy_sources s JOIN source_allergens sa ON s.id=sa.source_id JOIN allergens a ON a.code=sa.allergen_code WHERE s.restaurant_id=? AND " . verifiedSourceCondition($pdo) . " AND sa.coverage_status='published' AND sa.free_menu_status='available' AND " . currentReviewCondition($pdo, 'sa.checked_at') . " ORDER BY a.sort_order");
+    $q = $pdo->prepare("SELECT DISTINCT sa.allergen_code, a.sort_order FROM allergy_sources s JOIN source_allergens sa ON s.id=sa.source_id JOIN allergens a ON a.code=sa.allergen_code WHERE s.restaurant_id=? AND " . verifiedSourceCondition($pdo) . " AND sa.coverage_status='published' AND sa.free_menu_status='available' AND " . currentReviewCondition($pdo, 'sa.checked_at') . " ORDER BY a.sort_order");
     $q->execute([$id]);
     return $q->fetchAll(PDO::FETCH_COLUMN);
 }
@@ -287,7 +300,7 @@ function allergenDisplayTagsByRestaurantIds(PDO $pdo, array $ids): array {
 /** 店舗画像パスを正規化し、実在するファイルのみ返す */
 function resolveRestaurantImage(?string $imagePath, string $baseDir): ?string {
     $normalized = str_replace('\\', '/', trim((string)($imagePath ?? '')));
-    if (!str_starts_with($normalized, 'img/') || preg_match('~(?:^|/)\.{1,2}(?:/|$)~', $normalized)
+    if (!str_starts_with($normalized, 'img/') || preg_match('/[\x00-\x1F?#%]/', $normalized) || preg_match('~(?:^|/)\.{1,2}(?:/|$)~', $normalized)
         || !preg_match('~\.(?:png|jpe?g|webp|gif|svg|avif)$~i', $normalized)) {
         return null;
     }
@@ -307,11 +320,24 @@ function buildFilterQueryString(array $input): string {
             $params[$key] = $val;
         }
     }
-    foreach (['allergies', 'free_allergies'] as $key) {
+    foreach (['allergies'] as $key) {
         $list = sanitizeCodeList($input[$key] ?? []);
         if ($list) {
             $params[$key] = $list;
         }
     }
     return $params ? '?' . http_build_query($params) : '';
+}
+
+/** ページ番号は正整数のみ。巨大な値の整数オーバーフローを防ぐ。 */
+function requestedSearchPage(array $input): ?int {
+    if (!array_key_exists('page', $input)) return 1;
+    $value = $input['page'];
+    if (!is_string($value) || !preg_match('/^[1-9][0-9]{0,8}$/D', $value)) return null;
+    return (int)$value;
+}
+
+function searchPageUrl(array $input, int $page): string {
+    $query = buildFilterQueryString($input);
+    return 'index.php' . ($query ? $query . '&' : '?') . 'page=' . $page . '#search';
 }

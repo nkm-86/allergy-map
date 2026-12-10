@@ -8,7 +8,9 @@ $keyword = requestText($_GET,'keyword');
 $selected_genre = requestText($_GET,'genre');
 $selected_prefecture = requestText($_GET,'prefecture');
 $searchErrors = searchValidationErrors($pdo, $_GET);
-$restaurants = $searchErrors ? [] : searchRestaurants($pdo, $_GET, 100, 0);
+$totalRestaurants = $searchErrors ? 0 : countRestaurants($pdo, $_GET);
+$mapLimit = 100;
+$restaurants = $searchErrors ? [] : searchRestaurants($pdo, $_GET, $mapLimit, 0);
 $restaurantIds = array_map(fn($r) => (int)$r['id'], $restaurants);
 $officialTagsMap = officialTagsByRestaurantIds($pdo, $restaurantIds);
 $allergenTagsMap = allergenDisplayTagsByRestaurantIds($pdo, $restaurantIds);
@@ -82,7 +84,7 @@ $filterResetUrl = 'map.php';
             <!-- 地図 -->
             <div class="map-area">
 
-                <div class="map-panel-heading"><div><span class="map-live-dot"></span> 梅田・大阪駅周辺</div><button type="button" id="show-all">すべて表示 <?= appIcon('external-link') ?></button></div>
+                <div class="map-panel-heading"><div><span class="map-live-dot"></span> 検索結果のエリア</div><button type="button" id="show-all">すべて表示 <?= appIcon('external-link') ?></button></div>
                 <p class="map-summary" id="map-summary" role="status"><?= count($restaurants) ?>件中<?= $locatedCount ?>件を地図に表示</p>
                 <div class="map-viewport">
                 <div id="restaurant-map" role="region" aria-label="店舗の位置を表示する地図"><p class="map-fallback">地図を読み込み中です。店舗情報は一覧からご覧いただけます。</p></div>
@@ -101,9 +103,12 @@ $filterResetUrl = 'map.php';
                 <div class="results-eyebrow">RESTAURANTS NEAR YOU</div><h3>周辺のお店</h3>
 
                 <p class="result-count">
-                    <?= count($restaurants) ?>件の店舗が見つかりました
+                    <?= $totalRestaurants ?>件の店舗が見つかりました
                 </p>
 
+                <?php if ($totalRestaurants > $mapLimit): ?>
+                    <p role="status">地図には先頭<?= $mapLimit ?>件を表示しています。条件を絞るか、<a href="index.php<?= htmlspecialchars(buildFilterQueryString($_GET), ENT_QUOTES, 'UTF-8') ?>#search">全件を一覧で確認</a>してください。</p>
+                <?php endif; ?>
                 <div class="map-card-grid">
                 <?php foreach ($restaurants as $index => $restaurant): ?>
                     <?php

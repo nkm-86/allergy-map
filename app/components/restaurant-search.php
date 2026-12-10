@@ -62,7 +62,7 @@
     </form>
 
     <div class="section-heading">
-        <h2><?= htmlspecialchars($headingLabel, ENT_QUOTES, 'UTF-8') ?>（<?= count($restaurants) ?>件）</h2>
+        <h2><?= htmlspecialchars($headingLabel, ENT_QUOTES, 'UTF-8') ?>（<?= $totalRestaurants ?>件）</h2>
         <?php if (!$searchErrors): ?><a href="map.php<?= htmlspecialchars($mapQueryString, ENT_QUOTES, 'UTF-8') ?>">マップで見る <?= appIcon('arrow-right') ?></a><?php endif; ?>
     </div>
 </section>
