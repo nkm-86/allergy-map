@@ -27,7 +27,8 @@
     font-synthesis: none;
 }
 
-.hero.hero--patterned h1 {
+.hero.hero--patterned h1,
+.allergy-example h2 {
     font-family: var(--site-font);
     font-weight: 700;
     text-shadow: .035em .045em .035em rgb(41 41 41 / .48);

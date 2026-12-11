@@ -22,7 +22,8 @@ body {
 }
 
 .keyword-search > input[name="keyword"],
-.keyword-search > button[type="submit"] {
+.keyword-search > button[type="submit"],
+.hero-primary-action {
     min-height: 52px;
     font: inherit;
 }
@@ -44,17 +45,30 @@ body {
 
 .keyword-search > button[type="submit"] {
     flex-shrink: 0;
+}
+
+.keyword-search > button[type="submit"],
+.hero-primary-action {
     padding: 10px clamp(16px, 3vw, 28px);
     border: 1px solid var(--site-accent);
     border-radius: 0;
     color: var(--site-ink);
     background: var(--site-background);
     font-weight: 700;
+    text-decoration: none;
     white-space: nowrap;
     cursor: pointer;
 }
 
-.keyword-search > button[type="submit"]:hover {
+.hero-primary-action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .75em;
+}
+
+.keyword-search > button[type="submit"]:hover,
+.hero-primary-action:hover {
     background: var(--site-surface);
     text-decoration: underline;
     text-underline-offset: .2em;

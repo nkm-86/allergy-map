@@ -21,7 +21,7 @@ $examplePattern = [
         <?php endforeach; ?>
     </div>
     <div class="allergy-example-inner">
-        <h2 id="allergy-example-title">見た目ではわからない<wbr>からこそ、<br>食べる前に確かめる。</h2>
+        <h2 id="allergy-example-title">見た目ではわからないからこそ、<br>食べる前に確かめる。</h2>
         <figure class="allergy-example-figure">
             <div class="allergy-example-plate">
                 <img class="allergy-example-photo" src="img/hero/pasta.webp" width="800" height="800" loading="lazy" decoding="async"
@@ -48,7 +48,7 @@ $examplePattern = [
         </figure>
         <div class="allergy-example-message">
             <p>飲食店の公式アレルギー情報を確認して、もっと食事を楽しもう。</p>
-            <a href="allergy-information.php">アレルギー表示について <span aria-hidden="true">→</span></a>
+            <a class="hero-primary-action" href="allergy-information.php">アレルギー表示について <span aria-hidden="true">→</span></a>
         </div>
     </div>
 </section>
