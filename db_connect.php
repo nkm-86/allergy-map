@@ -11,6 +11,7 @@ try {
     $pdo = connectDatabase();
     // DBで登録済みの品目だけを共通マスタの名称・順序で表示する。
     $ALLERGY_OPTIONS = registeredAllergenOptions($pdo);
+    $SEARCH_ALLERGY_OPTIONS = searchableAllergenOptions($ALLERGY_OPTIONS);
 } catch (Throwable $e) {
     error_log('Database initialization error: ' . $e->getMessage());
     if (PHP_SAPI === 'cli') {

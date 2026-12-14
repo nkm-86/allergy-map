@@ -2,9 +2,14 @@
 require_once __DIR__ . '/OfficialSourceService.php';
 require_once __DIR__ . '/../allergen-master.php';
 
-/** 許可されたアレルゲンコード一覧をDBから取得する */
+/** 特定原材料と、店舗データに登録済みのその他の品目を検索できる。 */
 function allowedAllergenCodes(PDO $pdo): array {
-    return array_keys(registeredAllergenOptions($pdo));
+    return array_keys(searchableAllergenOptions(registeredAllergenOptions($pdo)));
+}
+
+function searchableAllergenOptions(array $registered): array {
+    global $allergenGroups;
+    return array_column($allergenGroups['required'], 'name', 'code') + $registered;
 }
 
 function registeredAllergenOptions(PDO $pdo): array {

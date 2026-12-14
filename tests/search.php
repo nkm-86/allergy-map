@@ -37,6 +37,8 @@ check(!searchRestaurants($pdo,['allergies'=>['egg']]),'missing check date exclud
 check(!searchRestaurants($pdo,['keyword'=>"' OR 1=1 --"]),'keyword parameterized');
 check(!searchRestaurants($pdo,['keyword'=>[], 'allergies'=>[[]]]),'malformed parameters rejected');
 check(!searchRestaurants($pdo,['allergies'=>['egg','sesame']]),'unknown allergen never silently dropped');
+check(!searchValidationErrors($pdo, ['allergies'=>['cashew']])
+    && countRestaurants($pdo, ['allergies'=>['cashew']])===0, 'known required item without published data returns zero matches');
 check(!searchRestaurants($pdo,['allergies'=>'egg']),'scalar allergen condition rejected');
 check(!searchRestaurants($pdo,['allergies'=>array_fill(0,33,'egg')]),'too many allergen conditions rejected');
 $pdo->exec("UPDATE source_allergens SET coverage_status='published',free_menu_status='available',checked_at='$today' WHERE source_id=1 AND allergen_code='egg'");
@@ -80,6 +82,8 @@ for ($id=3; $id<=123; $id++) {
 check(countRestaurants($pdo, [])===123, 'total includes records after 100');
 check(count(searchRestaurants($pdo, [], 20, 100))===20, 'page beyond first 100 records');
 check(searchRestaurants($pdo, [], 20, 100)[0]['id']==101, 'stable page offset');
+check(array_column(searchRestaurants($pdo, ['keyword'=>'Test'], 2, 0, 'name'), 'id')===[10, 100], 'name sort applies before pagination');
 check(requestedSearchPage(['page'=>'2'])===2 && requestedSearchPage(['page'=>['2']])===null, 'page validation');
 check(str_contains(searchPageUrl(['allergies'=>['egg']],2),'allergies%5B0%5D=egg&page=2'), 'page keeps allergen filter');
+check(str_contains(searchPageUrl(['sort'=>'name'], 2), 'sort=name&page=2'), 'page keeps name sort');
 check(parseReviewDate("2026-01-01\0")===null, 'malformed date cannot raise ValueError');

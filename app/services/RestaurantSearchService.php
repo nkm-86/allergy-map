@@ -130,10 +130,10 @@ function countRestaurants(PDO $pdo, array $input): int {
     return (int)$stmt->fetchColumn();
 }
 
-function searchRestaurants(PDO $pdo, array $input, ?int $limit = null, int $offset = 0): array {
+function searchRestaurants(PDO $pdo, array $input, ?int $limit = null, int $offset = 0, string $sort = 'registration'): array {
     if (searchValidationErrors($pdo, $input)) return [];
     [$where, $params] = buildRestaurantSearchQuery($pdo, $input);
-    $sql = 'SELECT r.*' . $where . ' ORDER BY r.id';
+    $sql = 'SELECT r.*' . $where . ' ORDER BY ' . ($sort === 'name' ? 'r.name, r.id' : 'r.id');
     if ($limit !== null && $limit > 0) {
         $sql .= ' LIMIT ' . (int)$limit . ' OFFSET ' . max(0, (int)$offset);
     }
@@ -169,5 +169,6 @@ function requestedSearchPage(array $input): ?int {
 
 function searchPageUrl(array $input, int $page): string {
     $query = buildFilterQueryString($input);
-    return 'index.php' . ($query ? $query . '&' : '?') . 'page=' . $page . '#search';
+    $sort = requestText($input, 'sort') === 'name' ? 'sort=name&' : '';
+    return 'index.php' . ($query ? $query . '&' : '?') . $sort . 'page=' . $page . '#search';
 }
