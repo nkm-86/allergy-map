@@ -1,0 +1,42 @@
+.auth-main {
+    padding: clamp(24px, 6vw, 72px) 16px;
+}
+
+.auth-card {
+    display: grid;
+    gap: 18px;
+    width: min(100%, 510px);
+    margin-inline: auto;
+    padding: clamp(16px, 4vw, 32px);
+    border: 1px solid var(--site-line);
+    border-radius: 14px;
+    background: var(--site-surface);
+    color: var(--site-ink);
+    line-height: 1.65;
+    overflow-wrap: anywhere;
+}
+
+.auth-card h1 { font-size: clamp(24px, 5vw, 32px); }
+.auth-card a { color: inherit; text-underline-offset: .2em; }
+.auth-form { display: grid; gap: 16px; }
+.auth-field { display: grid; gap: 4px; min-width: 0; }
+.auth-field label { font-weight: 700; }
+.auth-field p { font-size: 14px; }
+.auth-error { color: #84241d; font-weight: 600; }
+
+.auth-card input:not([type="hidden"]),
+.auth-card button {
+    min-height: 46px;
+    padding: 8px 10px;
+    border: 1px solid var(--site-line);
+    border-radius: 6px;
+    color: inherit;
+    background: var(--site-white);
+    font: inherit;
+}
+
+.auth-card input:not([type="hidden"]) { width: 100%; min-width: 0; }
+.auth-password { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; }
+.auth-card button { cursor: pointer; }
+.auth-card button:hover { text-decoration: underline; }
+.auth-card .auth-submit { width: 100%; color: var(--site-white); background: var(--site-ink); font-weight: 700; }

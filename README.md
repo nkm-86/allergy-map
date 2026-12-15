@@ -33,9 +33,26 @@ php -S 127.0.0.1:8765 -t public
 php database/migrations/001_official_sources.php
 php database/migrations/002_source_updated_at.php
 php database/migrations/003_free_menu_status.php
+php database/migrations/004_auth.php
+php database/migrations/005_visits.php
+php database/migrations/006_bookmarks.php
 ```
 
 `database/seeds/official_sources.php` は確認済みの公式URLを個別に登録する保守コマンドです。実行時に対象店舗名を照合します。初期化やテスト用デモに本番の確認日時は取り込みません。
+
+## アカウント機能
+
+既存の開発DBには `php database/migrations/004_auth.php` を一度実行します。新規DBは初期化時に認証テーブルも作成します。ログインには Argon2id 対応の PHP が必要です。登録は `/register.php`、ログインは `/login.php` から利用できます。
+
+本番では `APP_ENV=production` を指定します。Webサーバーは PHP に実際の HTTPS 状態を `HTTPS` として渡し、PHP のエラー詳細の画面表示を無効にし、Web サーバー側でも認証 POST の本文を最大 8 KiB に制限します。認証セッションの保存先 `AUTH_SESSION_DIR` は公開ディレクトリの外に作成し、PHP 実行アカウントにだけ書き込み権限を付与します。 `AUTH_RATE_SECRET` には32文字以上のランダムな秘密値を設定します。接続元は `REMOTE_ADDR` を使用するため、リバースプロキシを使う場合は信頼するプロキシだけから来る接続元情報を Web サーバー側で設定します。
+
+認証は無操作60分またはログインから24時間で失効します。既定の試行制限は15分間で同一IDの失敗5回、同じ接続元から処理を受け付けるログイン試行30回、登録は1時間で接続元ごとに5回です。制限値は `.env.example` に記載の設定で変更でき、期限切れの記録は認証試行時に削除します。ローカル開発では秘密値を省略でき、その場合は接続元アドレスとIDを期限付きで保存します。
+
+一般公開前に、パスワード復旧・アカウント管理、正式な利用規約とプライバシーポリシーを整備します。
+
+## 非公開の訪問記録
+
+既存DBでは認証用の移行に続けて `php database/migrations/005_visits.php` を実行します。登録画面はログイン後に店舗詳細から開けます。マイページには訪問数と最近の記録が表示され、訪問履歴で編集・削除できます。Web サーバーで POST 本文を制限する場合、`/visit.php` には32 KiBを許可します。
 
 ## バックアップと復元
 
@@ -64,6 +81,9 @@ php tests/database.php
 php tests/search.php
 node tests/official-sources.cjs
 node tests/locations.cjs
+node tests/auth.cjs
+node tests/visits.cjs
+node tests/bookmarks.cjs
 ```
 
 GitHub Actionsでも同じテストをSQLiteで実行します。

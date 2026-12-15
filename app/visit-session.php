@@ -1,10 +1,13 @@
 <?php
+require_once __DIR__ . '/security/session.php';
+
 function allowsHeroOpening(bool $isUnfilteredHome = false): bool
 {
     if (PHP_SAPI === 'cli') {
         return false;
     }
 
+    authRequireTransport();
     $idleSeconds = 30 * 60;
     session_name('allergy_map_visit');
     ini_set('session.gc_maxlifetime', (string) max($idleSeconds, (int) ini_get('session.gc_maxlifetime')));

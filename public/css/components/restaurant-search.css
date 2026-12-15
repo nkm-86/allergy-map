@@ -1,107 +1,176 @@
 .restaurant-search {
-    margin-bottom: 24px;
-    color: var(--site-ink);
-    font-family: var(--site-font);
+    margin-bottom: clamp(28px, 6vw, 64px);
+    padding: clamp(16px, 4vw, 44px);
+    border: 1px solid var(--site-line);
+    border-radius: 12px;
+    background: var(--site-surface);
 }
 
-.restaurant-search form {
-    margin-block: 16px 24px;
-    padding-block: 20px;
-    border-block: 1px solid var(--site-line);
+.restaurant-search h2 {
+    margin-bottom: 20px;
+    font: 400 clamp(26px, 4vw, 44px)/1.4 var(--site-display-font);
+    font-synthesis: none;
+}
+
+.restaurant-search :is(fieldset, form) { min-width: 0; }
+.restaurant-search a { color: var(--site-ink); text-underline-offset: .2em; }
+.restaurant-search form { display: grid; gap: 12px; }
+.restaurant-search input[type="search"], .restaurant-search select, .search-sort select {
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    padding: 8px 10px;
+    border: 1px solid var(--site-line);
+    border-radius: 6px;
+    color: var(--site-ink);
+    background: var(--site-white);
+    font: inherit;
 }
 
 .restaurant-search-fields {
     display: grid;
-    grid-template-columns: minmax(0, 2fr) repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 12px;
 }
 
-.restaurant-search-fields label, .restaurant-search-keyword {
-    display: grid;
-    gap: 6px;
-    min-width: 0;
-    font-size: 15px;
-}
+.restaurant-search-fields label { display: grid; gap: 6px; }
+.search-keyword-label, .restaurant-search-fields label > span { font-weight: 600; }
+.restaurant-search .search-keyword-label { margin-top: 3px; }
 
-.restaurant-search input,
-.restaurant-search select,
-.restaurant-search-fields select {
-    width: 100%;
-    min-width: 0;
-    min-height: 52px;
+.search-allergen-fields { border: 0; margin-bottom: 8px; }
+.search-allergen-fields legend { font-size: 18px; font-weight: 700; }
+.search-allergen-fields p { margin: 6px 0 12px; color: var(--site-muted); font-size: 14px; line-height: 1.65; }
+.search-allergen-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(85px, 100%), 1fr)); gap: 8px; }
+.search-allergen-card { display: grid; position: relative; min-width: 0; cursor: pointer; }
+.search-allergen-card input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: inherit; }
+.search-allergen-content {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    min-height: 88px;
+    padding: 8px 4px;
+    border: 1px solid var(--site-line);
+    border-radius: 8px;
+    background: var(--site-white);
+    box-shadow: 0 2px 5px rgb(41 41 41 / .1);
+    font-size: 14px;
+    font-weight: 600;
+    text-align: center;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+    transition: background-color .2s, box-shadow .2s, transform .2s;
+    pointer-events: none;
+}
+.search-allergen-card small { color: var(--site-muted); font-size: 12px; }
+.search-allergen-card input:checked + span {
+    background: var(--site-background);
+    border-color: var(--site-ink);
+    box-shadow: inset 0 0 0 1px var(--site-ink), 0 4px 10px rgb(41 41 41 / .18);
+}
+.search-allergen-check { visibility: hidden; position: absolute; top: 4px; right: 5px; font-size: 15px; line-height: 1; }
+.search-allergen-card input:checked + span .search-allergen-check { visibility: visible; }
+.search-allergen-card input:focus-visible + span { outline: 2px solid var(--site-ink); outline-offset: 2px; }
+
+.restaurant-search-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 16px; }
+.restaurant-search-official { display: flex; align-items: center; gap: 8px; min-height: 44px; }
+.restaurant-search-official input { flex: none; width: 17px; height: 17px; accent-color: var(--site-ink); }
+.search-submit, .search-map-link, .search-sort button, .search-filter-details > summary {
+    min-height: 44px;
     padding: 8px 12px;
     border: 1px solid var(--site-line);
-    border-radius: 4px;
-    color: var(--site-ink);
+    border-radius: 6px;
     background: var(--site-white);
-    font-size: 16px;
-}
-
-.restaurant-search-note {
-    color: var(--site-muted);
-}
-
-.restaurant-search-note {
-    margin-top: 12px;
-    font-size: 15px;
-}
-
-.restaurant-search-actions,
-.restaurant-search-official {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-}
-
-.restaurant-search-actions {
-    flex-wrap: wrap;
-    justify-content: space-between;
-    margin-top: 12px;
-    font-size: 15px;
-}
-
-.restaurant-search-official {
-    min-height: 52px;
-    gap: 8px;
-}
-
-.restaurant-search-official input {
-    flex: 0 0 auto;
-    width: 16px;
-    height: 16px;
-    accent-color: var(--site-ink);
-}
-
-.restaurant-search a {
     color: var(--site-ink);
-    text-underline-offset: .25em;
+    font: inherit;
+    cursor: pointer;
 }
+.search-submit { background: var(--site-ink); color: var(--site-white); font-weight: 700; }
+.search-submit:disabled, .search-mobile-submit:disabled { opacity: .55; cursor: default; }
+.search-map-link { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; }
+.search-map-link:hover { text-decoration: underline; }
 
-.restaurant-search :focus-visible {
-    outline: 2px solid var(--site-ink);
-    outline-offset: 2px;
+.restaurant-results-layout {
+    display: grid;
+    grid-template-columns: clamp(255px, 25vw, 340px) minmax(0, 1fr);
+    align-items: start;
+    max-width: 1430px;
+    gap: clamp(16px, 3vw, 40px);
 }
+.is-results-filter { margin: 0; padding: clamp(14px, 2vw, 24px); }
+.is-results-filter h2 { margin-bottom: 12px; font-size: 24px; }
+.is-results-filter .restaurant-search-fields { grid-template-columns: 1fr; margin: 12px 0 18px; }
+.is-results-filter .search-allergen-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.is-results-filter .search-allergen-content { font-size: 13px; }
+.is-results-filter .search-submit { width: 100%; }
+.search-filter-disclosure > .search-map-link, .search-filter-details > summary, .search-mobile-submit { display: none; }
+.search-error { margin-bottom: 12px; padding: 12px; border: 1px solid var(--site-line); border-radius: 6px; line-height: 1.65; }
 
-.restaurant-search .section-heading {
+.restaurant-results-toolbar, .restaurant-results-tools, .search-sort, .search-sort label {
+    display: flex;
     flex-wrap: wrap;
-    gap: 8px 16px;
-    margin-bottom: 0;
+    align-items: center;
+    gap: 8px 12px;
+}
+.restaurant-results-toolbar { justify-content: space-between; margin-bottom: 16px; }
+.restaurant-results-toolbar :is(h1, h2) { font: 400 clamp(24px, 3vw, 34px)/1.4 var(--site-display-font); }
+.restaurant-results-toolbar :is(h1, h2) span { margin-left: 4px; font: 600 16px var(--site-font); }
+.search-sort select { width: auto; }
+.search-filter-chips { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; margin-bottom: 16px; }
+.search-filter-chips a {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 36px;
+    padding: 4px 10px;
+    border: 1px solid var(--site-line);
+    border-radius: 18px;
+    background: var(--site-surface);
+    color: var(--site-ink);
+    font-size: 14px;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+}
+.search-filter-chips a:hover { text-decoration: underline; }
+.restaurant-card-details { margin-top: 8px; font-size: 14px; font-weight: 600; }
+.restaurant-results-layout .restaurant-list { grid-template-columns: repeat(auto-fill, minmax(min(230px, 100%), 1fr)); gap: 16px; }
+.restaurant-results-layout [aria-label="検索結果のページ送り"] { margin-top: 24px; gap: 16px; }
+
+@media (hover: hover) {
+    .search-allergen-card input:enabled:hover + span { transform: translateY(-2px); box-shadow: 0 5px 12px rgb(41 41 41 / .17); }
+    .restaurant-results .restaurant-card:hover { border-color: var(--site-ink); box-shadow: 0 8px 18px rgb(41 41 41 / .23); }
+}
+.restaurant-results .restaurant-card:focus-within { border-color: var(--site-ink); box-shadow: 0 8px 18px rgb(41 41 41 / .23); }
+
+@media (max-width: 760px) {
+    .restaurant-results-layout { grid-template-columns: minmax(0, 1fr); }
+    .restaurant-search-fields { grid-template-columns: 1fr; }
+    .search-allergen-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .search-submit { width: 100%; }
+    .search-mobile-submit, .search-filter-details > summary { display: revert; }
+    .search-filter-disclosure { position: relative; }
+    .search-filter-disclosure > .search-map-link { display: inline-flex; position: absolute; top: 0; right: 0; width: calc(50% - 4px); justify-content: center; }
+    .search-filter-details > summary { width: calc(50% - 4px); }
+    .restaurant-results-layout .restaurant-results-tools > .search-map-link { display: none; }
+    .restaurant-results-layout .restaurant-list { grid-template-columns: 1fr; }
+    .restaurant-results-layout .restaurant-card-link { display: grid; grid-template-columns: minmax(0, 31%) minmax(0, 1fr); }
+    .restaurant-results-layout .restaurant-image { height: 100%; min-height: 110px; aspect-ratio: auto; border: 0; border-inline-end: 1px solid var(--site-line); }
+    .restaurant-results-layout .restaurant-image img { padding: 5px; }
+    .restaurant-results-layout .restaurant-info { padding: 10px; }
+    .restaurant-results-layout .restaurant-info h3 { font-size: 16px; }
+    .restaurant-results-layout .restaurant-area { margin-bottom: 8px; }
+    .restaurant-results-layout .restaurant-status { padding-top: 7px; }
 }
 
-.restaurant-search .section-heading h2 {
-    color: inherit;
+@media (prefers-reduced-motion: no-preference) {
+    .restaurant-results-layout .restaurant-results { animation: results-appear .2s ease-out; }
+    .search-filter-details[open] > .restaurant-search-fields { animation: results-appear .16s ease-out; }
+    @keyframes results-appear { from { opacity: .6; } to { opacity: 1; } }
 }
 
-.restaurant-search .section-heading a {
-    text-decoration: underline;
-}
-
-@media (max-width: 700px) {
-    .restaurant-search-fields {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-
-    .restaurant-search-keyword {
-        grid-column: 1 / -1;
-    }
+@media (prefers-reduced-motion: reduce) {
+    .search-allergen-content { transition: none; }
+    .search-allergen-card input:enabled:hover + span { transform: none; }
 }

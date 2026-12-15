@@ -1,7 +1,8 @@
 (() => {
     function initHeader() {
         const header = document.querySelector(".site-header");
-        if (!header) return;
+        if (!header || header.dataset.siteHeaderInitialized === "true") return;
+        header.dataset.siteHeaderInitialized = "true";
 
         const drawer = document.querySelector(".site-drawer");
         const opener = header.querySelector(".site-menu-button");
@@ -27,7 +28,7 @@
                 const y = Math.max(0, window.scrollY);
                 const delta = y - lastY;
                 lastY = y;
-                if (y <= 8 || drawer.open || header.matches(":focus-within")) {
+                if (y <= 8 || drawer.open || header.classList.contains("is-menu-open") || header.matches(":focus-within")) {
                     header.classList.remove("is-hidden");
                     distance = 0;
                     return;
@@ -44,25 +45,61 @@
     function initDrawerMenu(header, drawer, opener) {
         if (typeof drawer.showModal !== "function") return;
         opener.hidden = false;
-        opener.addEventListener("click", () => openDrawer(header, drawer, opener));
-        drawer.querySelector("button").addEventListener("click", () => closeDrawer(drawer));
+        const closeButton = drawer.querySelector(".site-menu-button");
+        let state = "closed";
+        let closeTimer = 0;
+
+        opener.addEventListener("click", toggleMenu);
+        closeButton.addEventListener("click", closeMenu);
         drawer.addEventListener("click", (event) => {
-            if (event.target === drawer || event.target.closest("a")) closeDrawer(drawer);
+            if (event.target === drawer || event.target.closest("a")) closeMenu();
+        });
+        drawer.addEventListener("cancel", (event) => {
+            event.preventDefault();
+            closeMenu();
         });
         drawer.addEventListener("close", () => {
+            window.clearTimeout(closeTimer);
+            state = "closed";
+            drawer.removeAttribute("data-state");
+            header.classList.remove("is-menu-open");
             opener.setAttribute("aria-expanded", "false");
-            opener.focus({ preventScroll: true });
+            opener.setAttribute("aria-label", "メニューを開く");
+            if (opener.isConnected) opener.focus({ preventScroll: true });
         });
-    }
 
-    function openDrawer(header, drawer, opener) {
-        header.classList.remove("is-hidden");
-        drawer.showModal();
-        opener.setAttribute("aria-expanded", "true");
-    }
+        function openMenu() {
+            window.clearTimeout(closeTimer);
+            if (state === "open") return;
 
-    function closeDrawer(drawer) {
-        drawer.close();
+            header.classList.remove("is-hidden");
+            header.classList.add("is-menu-open");
+            if (!drawer.open) {
+                drawer.dataset.state = "opening";
+                drawer.showModal();
+                // Establish the closed transform before transitioning into view.
+                void drawer.querySelector(".site-drawer-panel").offsetWidth;
+            }
+            state = "open";
+            drawer.dataset.state = "open";
+            opener.setAttribute("aria-expanded", "true");
+            opener.setAttribute("aria-label", "メニューを閉じる");
+        }
+
+        function closeMenu() {
+            if (!drawer.open || state === "closing" || state === "closed") return;
+            state = "closing";
+            drawer.dataset.state = "closing";
+            const delay = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 250;
+            closeTimer = window.setTimeout(() => {
+                if (state === "closing" && drawer.open) drawer.close();
+            }, delay);
+        }
+
+        function toggleMenu() {
+            if (state === "closed" || state === "closing") openMenu();
+            else closeMenu();
+        }
     }
 
     function updateActiveNavigation(page) {

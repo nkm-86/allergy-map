@@ -7,6 +7,7 @@
         <div class="site-header-actions">
             <nav class="site-desktop-nav" aria-label="メインナビゲーション">
                 <?php siteNavigationLinks($sitePage, 'desktop'); ?>
+                <?php siteAccountLinks($sitePage, $authLogoutToken ?? null); ?>
             </nav>
             <button type="button" class="site-menu-button" aria-label="メニューを開く"
                 aria-controls="site-menu" aria-haspopup="dialog" aria-expanded="false" hidden>
@@ -32,6 +33,7 @@
         </div>
         <nav class="site-drawer-nav" aria-label="メニュー">
             <?php siteNavigationLinks($sitePage, 'drawer'); ?>
+            <?php siteAccountLinks($sitePage, $authLogoutToken ?? null); ?>
         </nav>
     </div>
 </dialog>

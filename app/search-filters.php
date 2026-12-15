@@ -14,10 +14,18 @@ $resetUrl = $filterResetUrl ?? 'index.php#notice';
     <label>都道府県 <select name="prefecture"><option value="">すべて</option><?php foreach ($PREFECTURES as $code => $label): ?><option value="<?= htmlspecialchars((string)$code, ENT_QUOTES, 'UTF-8') ?>" <?= $selected_prefecture === (string)$code ? 'selected' : '' ?>><?= htmlspecialchars($label, ENT_QUOTES, 'UTF-8') ?></option><?php endforeach; ?></select></label>
     <label><input type="checkbox" name="official" value="1" <?= requestText($_GET, 'official') === '1' ? 'checked' : '' ?>> 公式情報確認済みのみ</label>
     <a class="filter-reset-link" href="<?= htmlspecialchars($resetUrl, ENT_QUOTES, 'UTF-8') ?>">条件をリセット</a>
-    <fieldset class="free-menu-filters">
+    <fieldset class="map-allergen-filters">
         <legend>公式資料に記載がある品目で絞り込む</legend>
-        <?php foreach ($ALLERGY_OPTIONS as $code => $label): ?>
-            <label><input type="checkbox" name="allergies[]" value="<?= htmlspecialchars((string)$code, ENT_QUOTES, 'UTF-8') ?>" <?= in_array((string)$code, $selected_allergies, true) ? 'checked' : '' ?>> <?= htmlspecialchars($label, ENT_QUOTES, 'UTF-8') ?>の情報あり</label>
+        <?php foreach ($allergenGroups['required'] as $item): ?>
+            <?php $code = $item['code']; ?>
+            <label>
+                <input type="checkbox" name="allergies[]" value="<?= htmlspecialchars((string)$code, ENT_QUOTES, 'UTF-8') ?>" <?= in_array((string)$code, $selected_allergies, true) ? 'checked' : '' ?>>
+                <img src="<?= htmlspecialchars($item['icon'], ENT_QUOTES, 'UTF-8') ?>" width="30" height="30" alt="">
+                <span><?= htmlspecialchars($item['name'], ENT_QUOTES, 'UTF-8') ?></span>
+            </label>
+        <?php endforeach; ?>
+        <?php foreach (array_diff($selected_allergies, array_column($allergenGroups['required'], 'code')) as $code): ?>
+            <input type="hidden" name="allergies[]" value="<?= htmlspecialchars($code, ENT_QUOTES, 'UTF-8') ?>">
         <?php endforeach; ?>
     </fieldset>
 </div>

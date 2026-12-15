@@ -1,18 +1,11 @@
 (() => {
     const information = document.querySelector(".allergy-information");
-    const categories = [...information.querySelectorAll("[data-allergy-category]")];
-    const lists = [...information.querySelectorAll("[data-allergy-list]")];
     const itemButtons = [...information.querySelectorAll("[data-allergy-item]")];
     const panels = [...information.querySelectorAll(".allergy-item-panel")];
     function selectAllergen(code) {
         const panel = panels.find((item) => item.id === "allergen-" + code);
         if (!panel) return;
-        const category = panel.dataset.category;
         panels.forEach((item) => { item.hidden = item !== panel; });
-        lists.forEach((list) => { list.hidden = list.dataset.allergyList !== category; });
-        categories.forEach((button) => {
-            button.setAttribute("aria-pressed", button.dataset.allergyCategory === category);
-        });
         itemButtons.forEach((button) => {
             button.setAttribute("aria-pressed", button.dataset.allergyItem === code);
         });
@@ -26,13 +19,6 @@
         directory.open = true;
         information.querySelector(".allergy-browser-controls").hidden = false;
 
-        categories.forEach((button) => {
-            button.addEventListener("click", () => {
-                if (button.getAttribute("aria-pressed") === "true") return;
-                const list = lists.find((item) => item.dataset.allergyList === button.dataset.allergyCategory);
-                selectAllergen(list.querySelector("button").dataset.allergyItem);
-            });
-        });
         itemButtons.forEach((button) => {
             button.addEventListener("click", () => selectAllergen(button.dataset.allergyItem));
         });

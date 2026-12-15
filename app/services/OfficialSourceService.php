@@ -46,6 +46,46 @@ function effectiveSourceState(array $source): string {
     return isSourceStale($source['checked_at'] ?? null) ? 'stale' : 'verified';
 }
 
+/** 資料名に含まれる更新日を取得。日がない場合は月初を基準にする。 */
+function sourceDocumentDate(array $source): ?int {
+    $title = (string)($source['title'] ?? '');
+    if (!preg_match('/(20\d{2})[-\/年](\d{1,2})(?:[-\/月](\d{1,2})日?)?/u', $title, $match)) return null;
+    $year = (int)$match[1];
+    $month = (int)$match[2];
+    $day = isset($match[3]) && $match[3] !== '' ? (int)$match[3] : 1;
+    if (!checkdate($month, $day, $year)) return null;
+    $date = DateTimeImmutable::createFromFormat('!Y-n-j', "$year-$month-$day", new DateTimeZone('UTC'));
+    return $date === false ? null : $date->getTimestamp();
+}
+
+/** 店舗の確認済み資料から有効なリンクを、資料更新日の新しい順に返す。 */
+function verifiedSourceLinks(array $sources): array {
+    $verified = array_values(array_filter($sources, static fn(array $source): bool =>
+        effectiveSourceState($source) === 'verified' && validSourceUrl((string)$source['source_url'])
+    ));
+    usort($verified, static function (array $a, array $b): int {
+        $dateA = sourceDocumentDate($a) ?? (parseReviewDate($a['checked_at'] ?? null) ?? 0);
+        $dateB = sourceDocumentDate($b) ?? (parseReviewDate($b['checked_at'] ?? null) ?? 0);
+        return $dateB <=> $dateA;
+    });
+    return $verified;
+}
+
+/** 保存されたUTC日時を画面用の日本時間の日付に変換する。 */
+function sourceCheckedDateLabel(?string $checkedAt): string {
+    $timestamp = parseReviewDate($checkedAt);
+    if ($timestamp === null) return '未確認';
+    return (new DateTimeImmutable('@' . $timestamp))->setTimezone(new DateTimeZone('Asia/Tokyo'))->format('Y年n月j日');
+}
+
+/** 対象資料の店舗適用範囲。個別メニューの販売状況は公式資料で再確認を促す。 */
+function sourceScopeLabel(array $source): ?string {
+    if (($source['source_url'] ?? '') === 'https://www.bikkuri-donkey.com/control-panel/uploads/2026/12/2026_1202_Allergy-1.pdf') {
+        return '一覧①と②で対象店舗が異なります。メニューの取扱状況は店舗により異なります。';
+    }
+    return null;
+}
+
 /** 店舗の確認状態配列から表示用ラベルを決定する */
 function resolveOfficialTagFromStates(array $states): array {
     if (in_array('verified', $states, true)) {

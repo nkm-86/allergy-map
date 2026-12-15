@@ -104,6 +104,7 @@
 #conveyor-scene {
     width: 100%;
     min-width: 0;
+    overflow: clip;
     aspect-ratio: 760 / 350;
     max-height: min(56svh, 440px);
 }

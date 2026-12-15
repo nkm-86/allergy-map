@@ -1,0 +1,33 @@
+.restaurant-card, .saved-grid article { position: relative; }
+.bookmark:not(.bookmark-full) { position:absolute; top:8px; right:8px; z-index:3; }
+.map-restaurant-image .bookmark:not(.bookmark-full) { top:auto; bottom:2px; right:2px; }
+form.bookmark button {
+    display:inline-flex; align-items:center; justify-content:center; gap:7px;
+    min-width:44px; min-height:44px; padding:0; border:1px solid var(--site-line);
+    border-radius:50%; background:var(--site-white); color:var(--site-ink);
+    font:600 15px/1.5 var(--site-font); cursor:pointer; fill:none;
+}
+form.bookmark button[aria-pressed=true] { fill:currentColor; background:var(--site-background); border-color:var(--site-accent); }
+.bookmark button:focus-visible { outline:3px solid var(--site-ink); outline-offset:2px; }
+.bookmark button[aria-disabled] { cursor:progress; opacity:.65; }
+.visit-hero-actions:has(.bookmark) { display:flex; flex-wrap:wrap; align-items:center; }
+.visit-hero-actions p { flex-basis:100%; }
+form.bookmark-full button { border-radius:8px; padding:8px 14px; }
+.bookmark-notice:not(:empty) {
+    position:fixed; z-index:2000; bottom:calc(84px + env(safe-area-inset-bottom)); left:50%; transform:translateX(-50%);
+    width:max-content; max-width:90%; background:var(--site-ink); color:white; padding:12px 18px; border-radius:8px; pointer-events:none;
+}
+.visit-page.saved-page { max-width:1100px; grid-template-columns:minmax(0,1fr); }
+[data-saved-list], .saved-grid { display:grid; gap:14px; min-width:0; grid-template-columns:minmax(0,1fr); }
+.saved-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.saved-grid article { background:var(--site-white); border-radius:12px; border:1px solid var(--site-line); }
+.saved-grid article a { display:flex; flex-direction:column; height:100%; gap:5px; padding:12px; text-decoration:none; font-size:14px; overflow-wrap:anywhere; }
+.saved-grid strong { font-size:16px; }
+.saved-grid img, .saved-grid a:not(:has(img))::before { content:""; width:100%; aspect-ratio:4/3; object-fit:contain; margin-bottom:6px; }
+.saved-grid a:hover strong { text-decoration:underline; }
+@media(max-width:760px){
+    .restaurant-results-layout .restaurant-card > .bookmark { right:auto; left:4px; top:4px; }
+}
+@media(min-width:700px){.saved-page .saved-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(min-width:1000px){.saved-page .saved-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:359px){.saved-grid{grid-template-columns:minmax(0,1fr)}}

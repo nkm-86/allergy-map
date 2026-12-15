@@ -3,6 +3,7 @@ require_once dirname(__DIR__) . '/app/visit-session.php';
 require_once dirname(__DIR__) . '/app/allergen-master.php';
 require_once dirname(__DIR__) . '/app/icons.php';
 allowsHeroOpening();
+require dirname(__DIR__) . '/app/security/public-auth.php';
 $sitePage = 'allergy-information';
 ?>
 <!DOCTYPE html>

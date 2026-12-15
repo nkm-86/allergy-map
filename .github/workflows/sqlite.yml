@@ -25,3 +25,6 @@ jobs:
           php tests/search.php
           node tests/official-sources.cjs
           node tests/locations.cjs
+          node tests/auth.cjs
+          node tests/visits.cjs
+          node tests/bookmarks.cjs

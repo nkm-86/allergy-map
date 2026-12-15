@@ -2,6 +2,7 @@
 require_once dirname(__DIR__) . '/app/visit-session.php';
 allowsHeroOpening();
 require_once dirname(__DIR__) . '/db_connect.php';
+require dirname(__DIR__) . '/app/security/public-auth.php';
 require_once dirname(__DIR__) . '/app/icons.php';
 
 $keyword = requestText($_GET,'keyword');
@@ -13,7 +14,8 @@ $mapLimit = 100;
 $restaurants = $searchErrors ? [] : searchRestaurants($pdo, $_GET, $mapLimit, 0);
 $restaurantIds = array_map(fn($r) => (int)$r['id'], $restaurants);
 $officialTagsMap = officialTagsByRestaurantIds($pdo, $restaurantIds);
-$allergenTagsMap = allergenDisplayTagsByRestaurantIds($pdo, $restaurantIds);
+require_once dirname(__DIR__) . '/app/components/bookmark-button.php';
+$bookmark = bookmarkButtons($pdo, $authUser ?? null, $authLogoutToken ?? null, $restaurantIds);
 $locatedCount = count(array_filter($restaurants, fn($r) => trim((string)($r['latitude'] ?? '')) !== '' && trim((string)($r['longitude'] ?? '')) !== ''));
 $filterResetUrl = 'map.php';
 ?>
@@ -40,128 +42,122 @@ $filterResetUrl = 'map.php';
     <main id="main-content" class="patterned-main">
         <?php require dirname(__DIR__) . '/app/partials/content-pattern.php'; ?>
 
-        <!-- =========================
-             ページタイトル
-        ========================== -->
-        <section class="map-hero">
-            <h1>あなたに合うお店を、地図から。</h1>
-            <p>エリアとアレルギー情報を見比べながら、次の食事の行き先を。</p>
-        </section>
-
-
-        <!-- =========================
-             検索・絞り込み
-        ========================== -->
-        <section class="map-search-section">
-
-            <form action="map.php" method="GET">
-
-                <div class="map-search-box keyword-search">
-                    <input
-                        type="text"
-                        name="keyword"
-                        value="<?= htmlspecialchars($keyword, ENT_QUOTES, 'UTF-8') ?>"
-                        placeholder="店舗名・エリアから探す"
-                        aria-label="店舗名・エリアから探す"
-                    >
-
-                    <button type="submit"<?= $searchErrors ? ' disabled' : '' ?>>検索</button>
-                </div>
-
-
-
-            <?php require dirname(__DIR__) . '/app/search-filters.php'; ?>
-            </form>
-
-        </section>
-
-
-        <!-- =========================
-             マップ・店舗一覧
-        ========================== -->
-        <section class="map-content">
-
-            <!-- 地図 -->
+        <div class="map-workspace">
             <div class="map-area">
-
-                <div class="map-panel-heading"><div><span class="map-live-dot"></span> 検索結果のエリア</div><button type="button" id="show-all">すべて表示 <?= appIcon('external-link') ?></button></div>
-                <p class="map-summary" id="map-summary" role="status"><?= count($restaurants) ?>件中<?= $locatedCount ?>件を地図に表示</p>
-                <div class="map-viewport">
-                <div id="restaurant-map" role="region" aria-label="店舗の位置を表示する地図"><p class="map-fallback">地図を読み込み中です。店舗情報は一覧からご覧いただけます。</p></div>
-                <p class="map-empty-overlay" id="map-empty-overlay" hidden></p>
+                <div id="restaurant-map" role="region" aria-label="店舗の位置を表示する地図">
+                    <p class="map-fallback">地図の表示にはJavaScriptが必要です。店舗情報は一覧からご覧いただけます。</p>
                 </div>
-                <p class="map-legend"><span class="map-legend-number">1</span> 一覧と同じ番号が店舗の位置です。複数店舗のピンは件数から選べます。</p>
-                <p class="map-location-note">ピンは公開地図の店舗位置・施設代表位置です。館内フロアや入口は店舗住所をご確認ください。座標未登録の店舗も一覧に表示します。</p>
-                <div class="map-selected" id="map-selected" aria-live="polite">店舗の「地図で見る」か、地図の番号を選んでください。</div>
+                <p class="map-message" id="map-message" role="status" hidden></p>
             </div>
 
-
-
-            <!-- 店舗一覧 -->
-            <aside class="map-restaurant-list" aria-label="検索結果の店舗一覧">
-
-                <h3>周辺のお店</h3>
-
-                <p class="result-count">
-                    <?= $totalRestaurants ?>件の店舗が見つかりました
-                </p>
-
-                <?php if ($totalRestaurants > $mapLimit): ?>
-                    <p role="status">地図は先頭<?= $mapLimit ?>件を表示しています。<a href="index.php<?= htmlspecialchars(buildFilterQueryString($_GET), ENT_QUOTES, 'UTF-8') ?>#search">全件を一覧で確認</a></p>
+            <section class="map-search-section map-panel" aria-labelledby="map-title">
+                <h1 id="map-title">マップから探す</h1>
+                <form action="map.php" method="get" role="search">
+                    <div class="map-search-box keyword-search">
+                        <input type="search" name="keyword" value="<?= htmlspecialchars($keyword, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>"
+                            placeholder="店舗名・住所から探す" aria-label="店舗名・住所">
+                        <button type="submit"<?= $searchErrors ? ' disabled' : '' ?>>検索</button>
+                    </div>
+                    <details class="map-filters"<?= $searchErrors ? ' open' : '' ?>>
+                        <summary>絞り込み</summary>
+                        <div class="map-filter-body">
+                            <?php require dirname(__DIR__) . '/app/search-filters.php'; ?>
+                            <button type="submit" class="map-action"<?= $searchErrors ? ' disabled' : '' ?>>条件を適用</button>
+                        </div>
+                    </details>
+                </form>
+                <?php
+                $activeConditions = array_filter([
+                    $keyword,
+                    $PREFECTURES[$selected_prefecture] ?? '',
+                    $GENRE_OPTIONS[$selected_genre] ?? '',
+                    requestText($_GET, 'official') === '1' ? '公式情報確認済み' : '',
+                ], static fn(string $value): bool => $value !== '');
+                if (!$searchErrors) {
+                    $hasInheritedAllergens = false;
+                    foreach (sanitizeCodeList($_GET['allergies'] ?? []) as $code) {
+                        $item = $allergenMaster[$code];
+                        if ($item['category'] === 'required') $activeConditions[] = $item['name'];
+                        else $hasInheritedAllergens = true;
+                    }
+                    if ($hasInheritedAllergens) $activeConditions[] = '引き継いだ原材料条件あり';
+                }
+                ?>
+                <?php if (!$searchErrors && $activeConditions): ?>
+                    <ul class="map-active-filters" aria-label="適用中の条件">
+                        <?php foreach ($activeConditions as $condition): ?>
+                            <li><?= htmlspecialchars($condition, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></li>
+                        <?php endforeach; ?>
+                    </ul>
                 <?php endif; ?>
-                <div class="map-card-grid">
-                <?php foreach ($restaurants as $index => $restaurant): ?>
-                    <?php
-                    $rid = (int)$restaurant['id'];
-                    $tags = $officialTagsMap[$rid] ?? ['公式情報未登録'];
-                    $allergenTags = $allergenTagsMap[$rid] ?? [];
-                    $imagePath = resolveRestaurantImage($restaurant['image_path'] ?? '', __DIR__);
-                    ?>
-                    <article class="map-restaurant-card" data-latitude="<?= htmlspecialchars((string)$restaurant['latitude'], ENT_QUOTES, 'UTF-8') ?>" data-longitude="<?= htmlspecialchars((string)$restaurant['longitude'], ENT_QUOTES, 'UTF-8') ?>" data-name="<?= htmlspecialchars($restaurant['name'], ENT_QUOTES, 'UTF-8') ?>" data-address="<?= htmlspecialchars($restaurant['address'], ENT_QUOTES, 'UTF-8') ?>">
+            </section>
 
-                        <div class="map-restaurant-image"><span class="card-number"><?= $index + 1 ?></span>
-                            <span class="restaurant-image-placeholder"><?= appIcon('file-text') ?><span>画像なし</span></span>
-                            <?php if ($imagePath !== null): ?>
-                            <img
-                                src="<?= htmlspecialchars($imagePath, ENT_QUOTES, 'UTF-8') ?>"
-                                alt="<?= htmlspecialchars($restaurant['name'], ENT_QUOTES, 'UTF-8') ?>"
-                                loading="lazy"
-                                decoding="async"
-                                width="400" height="300"
-                            >
-                            <?php endif; ?>
-                        </div>
-
-                        <div class="map-restaurant-info">
-
-                            <h4><?= htmlspecialchars($restaurant['name'], ENT_QUOTES, 'UTF-8') ?></h4>
-
-                            <p class="card-genre"><?= htmlspecialchars($restaurant['genre'], ENT_QUOTES, 'UTF-8') ?></p><p class="card-address"><?= htmlspecialchars($restaurant['address'], ENT_QUOTES, 'UTF-8') ?></p>
-
-                            <div class="map-allergy-info">
-                                <?php foreach (array_merge($tags, $allergenTags) as $tag): ?>
-                                    <span><?= htmlspecialchars($tag, ENT_QUOTES, 'UTF-8') ?></span>
-                                <?php endforeach; ?>
-                            </div>
-
-                            <div class="card-actions"><button type="button" class="show-on-map"><?= appIcon('map-pin') ?> 地図で見る</button><a href="detail.php?id=<?= (int)$restaurant['id'] ?>">店舗詳細 <?= appIcon('external-link') ?></a></div>
-
-                        </div>
-
-                    </article>
-                <?php endforeach; ?>
+            <aside class="map-restaurant-list map-panel" aria-labelledby="map-results-title" data-sheet="normal">
+                <div class="map-sheet-heading">
+                    <span class="map-sheet-grip" aria-hidden="true"></span>
+                    <div>
+                        <h2 id="map-results-title">店舗一覧 <span><?= $totalRestaurants ?>件</span></h2>
+                        <?php if ($locatedCount < count($restaurants)): ?>
+                            <p class="map-position-count">地図に表示できる店舗 <?= $locatedCount ?>件</p>
+                        <?php endif; ?>
+                    </div>
+                    <div class="map-sheet-actions" hidden>
+                        <button type="button" class="map-action" id="map-sheet-less" aria-controls="map-list-body">縮小</button>
+                        <button type="button" class="map-action" id="map-sheet-more" aria-controls="map-list-body" aria-expanded="true">展開</button>
+                    </div>
                 </div>
-                <?php if (!$restaurants): ?><p class="map-empty">条件に合うお店が見つかりませんでした。条件を変えて検索してください。</p><?php endif; ?>
+                <div class="map-list-body" id="map-list-body" tabindex="0" aria-label="店舗一覧のスクロール領域">
+                    <?php if ($totalRestaurants > $mapLimit): ?>
+                        <p class="map-list-message">地図は先頭<?= $mapLimit ?>件を表示しています。<a href="index.php<?= htmlspecialchars(buildFilterQueryString($_GET), ENT_QUOTES, 'UTF-8') ?>#search">全件を一覧で確認</a></p>
+                    <?php endif; ?>
+                    <?php if (!$restaurants): ?><p class="map-list-message">条件に一致する店舗がありません。検索条件を変更してください。</p><?php endif; ?>
+                    <div class="map-card-grid">
+                    <?php foreach ($restaurants as $index => $restaurant): ?>
+                        <?php
+                        $rid = (int)$restaurant['id'];
+                        $status = $officialTagsMap[$rid][0] ?? '公式情報未登録';
+                        $imagePath = resolveRestaurantImage($restaurant['image_path'] ?? '', __DIR__);
+                        ?>
+                        <article class="map-restaurant-card" data-latitude="<?= htmlspecialchars((string)$restaurant['latitude'], ENT_QUOTES, 'UTF-8') ?>" data-longitude="<?= htmlspecialchars((string)$restaurant['longitude'], ENT_QUOTES, 'UTF-8') ?>">
+                            <div class="map-restaurant-image">
+                                <?php $bookmark($restaurant); ?>
+                                <span class="card-number"><?= $index + 1 ?></span>
+                                <span class="restaurant-image-placeholder"><?= appIcon('file-text') ?><span>画像なし</span></span>
+                                <?php if ($imagePath !== null): ?><img src="<?= htmlspecialchars($imagePath, ENT_QUOTES, 'UTF-8') ?>" alt="" loading="lazy" decoding="async" width="400" height="300"><?php endif; ?>
+                            </div>
+                            <div class="map-restaurant-info">
+                                <h3><?= htmlspecialchars($restaurant['name'], ENT_QUOTES, 'UTF-8') ?></h3>
+                                <p class="card-genre"><?= htmlspecialchars($restaurant['genre'], ENT_QUOTES, 'UTF-8') ?></p>
+                                <p class="card-address"><?= htmlspecialchars($restaurant['address'], ENT_QUOTES, 'UTF-8') ?></p>
+                                <p class="map-card-status"><?= htmlspecialchars($status, ENT_QUOTES, 'UTF-8') ?></p>
+                                <div class="card-actions">
+                                    <button type="button" class="show-on-map map-action" hidden>地図で見る</button>
+                                    <a href="detail.php?id=<?= $rid ?>">店舗詳細 <?= appIcon('arrow-right') ?></a>
+                                </div>
+                            </div>
+                        </article>
+                    <?php endforeach; ?>
+                    </div>
+                </div>
             </aside>
 
-        </section>
+            <section class="map-selected map-panel" id="map-selected" aria-label="選択中の店舗" hidden>
+                <button type="button" class="map-action map-close-selected" aria-label="選択中の店舗情報を閉じる">閉じる</button>
+                <div class="map-selected-content" aria-live="polite"></div>
+            </section>
 
-        <!-- =========================
-             注意事項
-        ========================== -->
+            <div class="map-controls" role="group" aria-label="地図操作" hidden>
+                <button type="button" class="map-action" id="map-zoom-in" aria-label="拡大">＋</button>
+                <button type="button" class="map-action" id="map-zoom-out" aria-label="縮小">−</button>
+                <button type="button" class="map-action" id="map-locate"><?= appIcon('locate') ?> 現在地</button>
+                <button type="button" class="map-action" id="show-all">全店舗を表示</button>
+            </div>
+        </div>
+
         <section class="notice-section">
-
             <h2>ご利用上の注意</h2>
+
+            <p>ピンは店舗または施設の代表位置です。館内フロアや入口は店舗住所をご確認ください。</p>
 
             <p>
                 掲載されているアレルギー情報は、

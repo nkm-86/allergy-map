@@ -13,6 +13,9 @@ try {
         $pdo = openSqliteDatabase($path);
         $pdo->beginTransaction();
         $pdo->exec(file_get_contents(dirname(__DIR__) . '/sql/allergy_map.sql'));
+        $pdo->exec(file_get_contents(__DIR__ . '/auth-schema.sql'));
+        $pdo->exec(file_get_contents(__DIR__ . '/visits-schema.sql'));
+        $pdo->exec(file_get_contents(__DIR__ . '/bookmarks-schema.sql'));
         $insert = $pdo->prepare('INSERT INTO allergens(code, name_ja, sort_order) VALUES (?, ?, ?)');
         foreach ($legacyCoverageCodes as $code) {
             $item = $allergenMaster[$code];

@@ -6,6 +6,7 @@ if (PHP_SAPI !== 'cli-server' || !in_array($_SERVER['REMOTE_ADDR'] ?? '', ['127.
 }
 
 require dirname(__DIR__) . '/app/allergen-master.php';
+require dirname(__DIR__) . '/app/security/public-auth.php';
 $isConveyorPreview = true;
 $sitePage = 'home';
 ?>

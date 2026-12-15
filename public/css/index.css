@@ -71,14 +71,13 @@
     background: var(--site-surface);
 }
 .restaurant-image img[hidden] { display: none; }
-.restaurant-info { display: flex; flex-direction: column; flex: 1; padding: 20px; }
+.restaurant-info { display: flex; flex-direction: column; flex: 1; padding: 20px; overflow-wrap: anywhere; }
 .restaurant-info h3 { margin: 0 0 8px; font-size: 18px; font-weight: 600; line-height: 1.65; color: var(--site-ink); overflow-wrap: anywhere; }
 .restaurant-genre { margin: 0 0 6px; color: var(--site-muted); font-size: 14px; line-height: 1.7; }
 .restaurant-area { display: flex; align-items: center; gap: 5px; margin: 0 0 16px; color: var(--site-muted); font-size: 14px; line-height: 1.7; }
 .restaurant-status { display: flex; align-items: center; gap: 6px; margin-top: auto; padding-top: 14px; border-top: 1px solid var(--site-line); color: #666; font-size: 14px; line-height: 1.7; }
 .restaurant-status.is-verified { color: #111; }
 .restaurant-status .ui-icon { width: 14px; height: 14px; }
-.restaurant-allergen-tags { margin-top: 8px; padding: 6px 10px; border-radius: 6px; background: var(--site-surface); color: var(--site-ink); font-size: 14px; line-height: 1.6; }
 .notice-section h2 { color: var(--site-muted); }
 .restaurant-list > p { grid-column: 1 / -1; }
 

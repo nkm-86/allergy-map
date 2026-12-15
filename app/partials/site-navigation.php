@@ -20,6 +20,26 @@ function siteBrand(): void
     <?php
 }
 
+function siteAccountLinks(string $page, ?string $logoutToken): void
+{
+    $items = $logoutToken === null
+        ? ['login' => 'ログイン', 'register' => '新規登録']
+        : ['mypage' => 'マイページ'];
+    ?>
+    <div class="site-account-nav">
+        <?php foreach ($items as $key => $label): ?>
+            <a href="<?= $key ?>.php"<?= $page === $key ? ' aria-current="page"' : '' ?>><?= $label ?></a>
+        <?php endforeach; ?>
+        <?php if ($logoutToken !== null): ?>
+            <form method="post" action="actions/logout.php">
+                <input type="hidden" name="csrf" value="<?= htmlspecialchars($logoutToken, ENT_QUOTES, 'UTF-8') ?>">
+                <button type="submit">ログアウト</button>
+            </form>
+        <?php endif; ?>
+    </div>
+    <?php
+}
+
 function siteNavigationLinks(string $page, string $placement): void
 {
     $items = [

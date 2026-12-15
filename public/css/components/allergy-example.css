@@ -30,12 +30,14 @@
 
 .allergy-example-inner {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    grid-template-rows: 1fr 1fr;
-    gap: 20px clamp(24px, 4vw, 64px);
-    max-width: 1800px;
+    grid-template-columns: minmax(0, 45fr) minmax(0, 55fr);
+    grid-template-rows: auto auto;
+    column-gap: clamp(48px, 4vw, 64px);
+    row-gap: 16px;
+    width: min(85%, 1440px);
+    max-width: 1440px;
     margin-inline: auto;
-    padding: clamp(44px, 8vw, 100px) clamp(16px, 4vw, 48px);
+    padding-block: clamp(48px, 5vw, 72px);
 }
 
 .allergy-example h2 {
@@ -47,6 +49,7 @@
     letter-spacing: .015em;
     line-height: 1.5;
     word-break: keep-all;
+    overflow-wrap: anywhere;
     text-shadow: none;
 }
 
@@ -66,6 +69,8 @@
     grid-area: 1 / 2 / span 2;
     align-self: center;
     min-width: 0;
+    width: 86%;
+    justify-self: center;
     margin: 0;
 }
 
@@ -127,17 +132,12 @@
 }
 
 .allergy-example-figure figcaption {
-    max-width: 52ch;
+    max-width: 48ch;
+    width: 100%;
     margin: 12px auto 0;
     color: var(--example-muted);
     font-size: 13px;
     line-height: 1.7;
-}
-
-@media (min-width: 901px) and (max-width: 1100px) {
-    .allergy-example-inner {
-        grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
-    }
 }
 
 @media (min-width: 901px) and (max-width: 1200px) {
@@ -150,10 +150,14 @@
     .allergy-example-inner {
         grid-template-columns: minmax(0, 1fr);
         grid-template-rows: auto;
+        row-gap: 24px;
+        width: 100%;
+        padding: 44px 16px;
     }
 
     .allergy-example h2 {
         font-size: clamp(28px, 6vw, 40px);
+        word-break: normal;
     }
 
     .allergy-example-figure {

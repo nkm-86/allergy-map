@@ -3,7 +3,7 @@
 function appIcon(string $name): string {
     global $allergenMaster;
     if (isset($allergenMaster[$name])) {
-        $path = $allergenMaster[$name]['coverage_icon'];
+        $path = $allergenMaster[$name]['icon'];
         return '<span class="ui-icon icon-' . $name . '" aria-hidden="true" style="mask-image:url(' . $path . ')"></span>';
     }
     $allowed=['home','map','map-pin','search','external-link','arrow-left','arrow-right','locate','file-text'];

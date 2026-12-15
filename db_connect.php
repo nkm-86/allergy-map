@@ -13,7 +13,7 @@ try {
     $ALLERGY_OPTIONS = registeredAllergenOptions($pdo);
     $SEARCH_ALLERGY_OPTIONS = searchableAllergenOptions($ALLERGY_OPTIONS);
 } catch (Throwable $e) {
-    error_log('Database initialization error: ' . $e->getMessage());
+    error_log('Allergy Map: database initialization failed.');
     if (PHP_SAPI === 'cli') {
         throw $e;
     }
